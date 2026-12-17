@@ -1,0 +1,42 @@
+{
+  "name": "@jungherz-de/ergando",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The remote CLI of Ergando, the self-hosted platform that runs AI agents on your own mail, webhooks, Notion databases, files and schedules: every operation of an Ergando server from the terminal.",
+  "keywords": [
+    "ergando",
+    "cli",
+    "ai-agents",
+    "agents",
+    "automation",
+    "mcp",
+    "self-hosted"
+  ],
+  "homepage": "https://ergando.dev",
+  "bugs": {
+    "url": "https://github.com/JUNGHERZ/ergando/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JUNGHERZ/ergando.git",
+    "directory": "packages/cli"
+  },
+  "license": "FSL-1.1-ALv2",
+  "author": "Jungherz GmbH",
+  "type": "module",
+  "bin": {
+    "ergando": "bin/ergando.mjs"
+  },
+  "files": [
+    "bin/",
+    "SKILL.md",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=22.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

@@ -1,0 +1,101 @@
+# Ergando website: builds the hand-written pages of site/ and the docs into _site/ and deploys them to GitHub Pages at
+# https://ergando.dev.
+#
+# Built from the tag of a release, never from main, so that the website never shows a state that is not on GHCR and
+# npm yet: release.yml calls this workflow with its tag once the images and the npm package are out, for every release
+# that moves `latest`. Started by hand it builds the latest release, or the release tag it is given.
+#
+# Needed once in the repository and at the domain:
+#   Settings → Pages → Source: GitHub Actions
+#   Settings → Pages → Custom domain: ergando.dev (site/CNAME holds it too), then "Enforce HTTPS"
+#   Settings → Environments → github-pages → Deployment branches and tags: add the tags v* (a release deploys from
+#     its tag; main, for a start by hand, is allowed already)
+#   DNS: ergando.dev to GitHub Pages (apex A/AAAA records), www.ergando.dev as CNAME to jungherz.github.io;
+#        ergando.com forwards to ergando.dev
+#
+# While the repository is private, release.yml does not call it; started by hand the site is built but not deployed.
+
+name: Website
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag to build from, e.g. v0.12.0
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build from, e.g. v0.12.0 (empty for the latest release)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the website
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Release tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$INPUT_TAG"
+          if [ -z "$TAG" ]; then TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"; fi
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::Release tag '$TAG' is not vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-PRERELEASE"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Website from $TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          # The whole history: a page's lastmod in the sitemap is the date of its source's last commit
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      # Nothing of the website's build needs an install script of a dependency
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - run: npm run build
+      - run: npm run site:build
+
+      - name: Upload _site/
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    # One deployment at a time; a running one is not cancelled
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

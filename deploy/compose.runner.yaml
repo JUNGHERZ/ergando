@@ -1,0 +1,58 @@
+# A runner on another host: the sandboxes of an Ergando core that runs
+# elsewhere (docs/OPERATIONS.md, "Runners on other hosts").
+#
+#   runner  The sandboxes (docker/Dockerfile, target runner): an inner dockerd
+#           under the Sysbox runtime and the runner's API on :8788. A reverse
+#           proxy on this host terminates TLS for the runner's domain and
+#           passes the requests on; the API checks the runner's token in
+#           constant time and answers 429 to an address with too many wrong
+#           ones. It knows neither the core's database nor any of Ergando's
+#           secrets, only its own token.
+#
+# Built from the source like compose.split.yaml (the build context is the repo
+# root); the published image ghcr.io/jungherz/ergando-runner:<version> may
+# stand in for the build. No port is published: a proxy in a container
+# reaches the service over a network they share, a proxy on the host over a
+# port published on 127.0.0.1 (either added in an override file).
+#
+# The core adds the runner as data: its token into the vault
+# (credentials.set), then runners.create with the runner's https address and
+# the token as a reference ${vault:<vault>/<entry>}, then runners.test. The
+# network allowlist goes through the egress tunnel on the core's own domain
+# (SANDBOX_EGRESS_UPSTREAM=wss://<core domain>/egress/tunnel): outbound 443 to
+# the core is all this host needs; the core publishes no port for it. With
+# several core processes the allowlist is not available yet: leave
+# SANDBOX_EGRESS_UPSTREAM empty then.
+#
+# The .env is used for ${…} interpolation only; the runner sees only what is
+# named below.
+services:
+  runner:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runner
+    runtime: sysbox-runc
+    restart: unless-stopped
+    # The runner, then its dockerd with the sandboxes (10 s): the budget is the entrypoint's
+    stop_grace_period: 30s
+    environment:
+      STOP_GRACE_SECONDS: "30"
+      # At least 32 characters; the same value goes into the core's vault, never into the core's environment
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?RUNNER_TOKEN must be set in the .env}
+      # Behind the reverse proxy on this host: whose X-Forwarded-For counts for the limit of wrong tokens
+      # (1: the one proxy in front)
+      RUNNER_TRUST_PROXY: ${RUNNER_TRUST_PROXY:-1}
+      # The egress tunnel to the core, wss://<core domain>/egress/tunnel; without it this runner offers no network
+      # allowlist and the core places no such sandbox here
+      SANDBOX_EGRESS_UPSTREAM: ${SANDBOX_EGRESS_UPSTREAM:-}
+      # Ranges public sandboxes must not reach besides the internal ones: this host's own public addresses
+      # (comma-separated CIDRs, such as 203.0.113.10/32)
+      SANDBOX_BLOCK_CIDRS: ${SANDBOX_BLOCK_CIDRS:-}
+      # Free space on the disk of runner-docker below which no command starts and a running one ends
+      SANDBOX_DISK_FLOOR: ${SANDBOX_DISK_FLOOR:-10%}
+    volumes:
+      - runner-docker:/var/lib/docker
+
+volumes:
+  runner-docker:

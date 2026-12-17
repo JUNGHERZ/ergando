@@ -1,0 +1,94 @@
+# Ergando in single mode, built from this repository: core, MongoDB and the
+# inner dockerd of the agents' sandboxes in one container (docker/Dockerfile,
+# target all) under the Sysbox runtime. Simpler to run than split, but the
+# core and the sandboxes' Docker share a container: split
+# (deploy/compose.yaml, deploy/compose.split.yaml) keeps the sandboxes away
+# from the core's secrets and is the recommended mode.
+#
+# `docker compose -f deploy/compose.single.yaml up -d --build`. No port is
+# published: a reverse proxy in front reaches ergando:8787 over a network of
+# its own (add it in an override file), or publish 127.0.0.1:8787:8787. The
+# .env next to this file is used for the ${…} placeholders only and is not
+# passed to the container by itself. Every setting: docs/CONFIGURATION.md.
+services:
+  ergando:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: all
+    runtime: sysbox-runc
+    restart: unless-stopped
+    # Ergando, then mongod, then the dockerd with the sandboxes: the budget is the entrypoint's
+    stop_grace_period: 30s
+    environment:
+      STOP_GRACE_SECONDS: "30"
+      MODE: ${MODE:-fake}
+      # Optional: the demo's language in fake mode, en (default) or de
+      ERGANDO_DEMO_LANG: ${ERGANDO_DEMO_LANG:-}
+      API_TOKEN: ${API_TOKEN:?API_TOKEN must be set in the .env}
+      # Optional: the token that manages tenants; empty: only the default tenant
+      ERGANDO_ADMIN_TOKEN: ${ERGANDO_ADMIN_TOKEN:-}
+      # Optional: for a provider on the Anthropic API directly, which refers to
+      # it as api_key: ${env:ANTHROPIC_API_KEY}. Empty counts as not set.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Optional: the public address for the links in approval mails, OAuth and uploads
+      ERGANDO_PUBLIC_URL: ${ERGANDO_PUBLIC_URL:-}
+      # Optional: whose X-Forwarded-For to believe, for the limits per client address: the number of
+      # proxies in front (1 behind one reverse proxy) or their addresses; empty: nobody's
+      ERGANDO_TRUST_PROXY: ${ERGANDO_TRUST_PROXY:-}
+      # Optional: the mail server for forwards, escalation and approval mails, and who gets
+      # escalations. Empty counts as not set: without SMTP_HOST no mail goes out.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_TLS: ${SMTP_TLS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      ESCALATION_NOTIFY_TO: ${ESCALATION_NOTIFY_TO:-}
+      # Optional: the default provider through the Requesty router (its key, also as
+      # REQUESTY_API_KEY, its address, model, thinking effort and output cap); empty counts as not set
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      REQUESTY_API_KEY: ${REQUESTY_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_EFFORT: ${LLM_EFFORT:-}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-}
+      # Optional: the model of the assistant in the web UI as <provider>/<model>;
+      # empty: the default provider with LLM_MODEL
+      ERGANDO_ASSISTANT: ${ERGANDO_ASSISTANT:-}
+      # Optional: seals secrets at rest (the vault, the signing secrets of outgoing
+      # webhooks); without it there is no vault and no webhook can be created
+      ERGANDO_MASTER_KEY: ${ERGANDO_MASTER_KEY:-}
+      # Optional: incoming webhooks of sources of kind webhook (/trigger/webhook/<source>) take posts
+      # only with TRIGGER_WEBHOOK_ENABLED=true and a WEBHOOK_TOKEN
+      TRIGGER_WEBHOOK_ENABLED: ${TRIGGER_WEBHOOK_ENABLED:-}
+      WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:-}
+      # Optional: how often sources are fetched, how many runs work at once, how long items stay in the
+      # inbox, how many mails one pass fetches, the largest inbound mail (also over Mailverse), and the
+      # client metadata document for MCP sign-ins; empty counts as not set (docs/CONFIGURATION.md)
+      POLL_INTERVAL_MS: ${POLL_INTERVAL_MS:-}
+      ERGANDO_MAX_PARALLEL: ${ERGANDO_MAX_PARALLEL:-}
+      INBOX_RETENTION_DAYS: ${INBOX_RETENTION_DAYS:-}
+      MAX_EMAILS_PER_RUN: ${MAX_EMAILS_PER_RUN:-}
+      ERGANDO_INBOUND_MAX_SIZE: ${ERGANDO_INBOUND_MAX_SIZE:-}
+      ERGANDO_MCP_CIMD: ${ERGANDO_MCP_CIMD:-}
+      # The most one sandbox gets, whatever an agent asks for
+      SANDBOX_MAX_CPUS: ${SANDBOX_MAX_CPUS:-2}
+      SANDBOX_MAX_MEMORY: ${SANDBOX_MAX_MEMORY:-4g}
+      # Optional: how a new sandbox chooses among further runners (runners.create): least_loaded (empty), first_fit
+      # or round_robin
+      ERGANDO_RUNNER_STRATEGY: ${ERGANDO_RUNNER_STRATEGY:-}
+      # Optional: ranges public sandboxes must not reach besides the internal ones, such as the host's own
+      # public addresses (comma-separated CIDRs)
+      SANDBOX_BLOCK_CIDRS: ${SANDBOX_BLOCK_CIDRS:-}
+      # Free space on the disk of the docker volume below which no command starts and a running one ends
+      SANDBOX_DISK_FLOOR: ${SANDBOX_DISK_FLOOR:-10%}
+    volumes:
+      - db:/data/db
+      - files:/data/files
+      - docker:/var/lib/docker
+
+volumes:
+  db:
+  files:
+  docker:

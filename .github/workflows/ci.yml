@@ -1,0 +1,137 @@
+# Ergando – CI
+#
+# Build, typecheck, lint and the test suite for pushes to main and for pull
+# requests. release.yml calls this workflow (workflow_call) with the release
+# tag, so nothing is published that did not pass the same checks.
+#
+# - The tests run in four shards; each starts its own MongoDB replica set
+#   (mongodb-memory-server fetches mongod in the version package.json names,
+#   and the cache keeps it for the next run).
+# - The Docker-backed tests (sandboxes, runner, egress) are skipped with
+#   ERGANDO_TEST_DOCKER=0: they build the sandbox image and need privileges
+#   that a hosted runner does not give the inner Docker of the runner image.
+#   Run them on a machine with Docker: `npm test`.
+# - While the repository is private, pushes and pull requests run nothing
+#   (no Actions minutes, no mails about runs); by hand and from release.yml
+#   it always runs.
+# - The web UI's smoke tests (Playwright, with the Google Chrome the hosted
+#   runner brings) take long and depend on fonts; they run only when the
+#   workflow is started by hand with "UI smoke tests" ticked.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      ui:
+        description: Also run the web UI's smoke tests (Playwright with Google Chrome)
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      ref:
+        description: The tag, branch or commit to check
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ inputs.ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The tests fetch mongod themselves, into the cache below; npm ci need not
+  MONGOMS_DISABLE_POSTINSTALL: "1"
+  # The smoke tests use the runner's Google Chrome; no browser download
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+jobs:
+  build:
+    name: Build, typecheck, lint
+    if: ${{ !(github.event.repository.private && (github.event_name == 'push' || github.event_name == 'pull_request')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build (core, remote CLI, web UI)
+        run: |
+          npm run build
+          npm run ui:build
+      - name: Typecheck
+        run: |
+          npx tsc --noEmit -p .
+          npm run ui:check
+      - run: npm run lint
+      # The packages the images carry; high and critical only, because a moderate
+      # advisory without an upstream fix would keep every build red
+      - run: npm audit --omit=dev --audit-level=high
+
+  test:
+    name: Tests (${{ matrix.shard }}/4)
+    if: ${{ !(github.event.repository.private && (github.event_name == 'push' || github.event_name == 'pull_request')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      ERGANDO_TEST_DOCKER: "0"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: MongoDB version
+        id: mongo
+        run: echo "version=$(node -p 'require("./package.json").config.mongodbMemoryServer.version')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongod-${{ steps.mongo.outputs.version }}-${{ runner.os }}-${{ runner.arch }}
+      - run: npm run build
+      - name: Tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node dist/scripts/run-tests.js "--test-shard=$SHARD/4" 'dist/**/*.test.js'
+
+  ui:
+    name: Web UI smoke tests
+    if: github.event_name == 'workflow_dispatch' && inputs.ui
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: MongoDB version
+        id: mongo
+        run: echo "version=$(node -p 'require("./package.json").config.mongodbMemoryServer.version')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongod-${{ steps.mongo.outputs.version }}-${{ runner.os }}-${{ runner.arch }}
+      - run: npm run test:ui

@@ -1,0 +1,259 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1614" viewBox="0 0 1400 1614" role="img" aria-labelledby="t d">
+<title id="t">Ergando – a compact agent platform</title>
+<desc id="d">Core container with REST API, MCP server, web UI with the assistant and remote CLI; inside it a runtime per tenant with trigger plugins, inbox and worker pool, runner, tool registry, registry, vault, human in the loop, audit, skills and memory; MongoDB, the runner pool and the egress proxy; a separate sandbox runner container under Sysbox with a sandbox per agent; inputs and the waits and wake-ups of sleeping runs on the left, outputs and model providers on the right; below, several core processes on one database and a runner on another host.</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="1400" height="1614" fill="#FFFFFF"/>
+<text x="30" y="44" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="700" fill="#111827" text-anchor="start">Ergando – a compact agent platform</text>
+<text x="30" y="70" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="400" fill="#4B5563" text-anchor="start">Core and sandbox runner from one repo · a sandbox per agent under Sysbox · tenants in one MongoDB · more cores and runners as it grows</text>
+<rect x="400" y="95" width="260" height="44" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="530" y="113" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">People</text>
+<text x="530" y="133" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Web UI with the assistant · remote CLI</text>
+<rect x="700" y="95" width="260" height="44" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="830" y="113" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Claude &amp; other agents</text>
+<text x="830" y="133" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">over MCP · OAuth 2.1</text>
+<line x1="530" y1="139" x2="530" y2="163" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<line x1="830" y1="139" x2="830" y2="163" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="420" y="165" width="500" height="40" rx="10" fill="#E5E7EB" stroke="#6B7280" stroke-width="1.2"/>
+<text x="670" y="189.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">Reverse proxy · TLS</text>
+<rect x="290" y="230" width="820" height="710" rx="16" fill="#FAFAFF" stroke="#4F46E5" stroke-width="1.8"/>
+<text x="1090" y="255" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#4F46E5" text-anchor="end">Core container · one or more processes</text>
+<line x1="480" y1="205" x2="480" y2="268" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="310" y="270" width="180" height="60" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.2"/>
+<text x="400" y="296" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1E3A8A" text-anchor="middle">REST API</text>
+<text x="400" y="316" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#1D4ED8" text-anchor="middle">Fastify · SSE</text>
+<rect x="510" y="270" width="180" height="60" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.2"/>
+<text x="600" y="296" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1E3A8A" text-anchor="middle">MCP server</text>
+<text x="600" y="316" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#1D4ED8" text-anchor="middle">create &amp; start agents</text>
+<rect x="710" y="270" width="180" height="60" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.2"/>
+<text x="800" y="296" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1E3A8A" text-anchor="middle">Web UI</text>
+<text x="800" y="316" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#1D4ED8" text-anchor="middle">GlassKit · assistant</text>
+<rect x="910" y="270" width="180" height="60" rx="10" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.2"/>
+<text x="1000" y="296" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1E3A8A" text-anchor="middle">Remote CLI</text>
+<text x="1000" y="316" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#1D4ED8" text-anchor="middle">from npm</text>
+<rect x="300" y="345" width="800" height="300" rx="14" fill="none" stroke="#8B5CF6" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="318" y="367" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#6D28D9" text-anchor="start">A runtime per tenant · groups within a tenant</text>
+<rect x="310" y="380" width="180" height="80" rx="10" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.2"/>
+<text x="400" y="407.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#4C1D95" text-anchor="middle">Trigger plugins</text>
+<text x="400" y="427.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">IMAP · SMTP · Mailverse</text>
+<text x="400" y="444.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">webhook · cron · Notion</text>
+<rect x="510" y="380" width="180" height="80" rx="10" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.2"/>
+<text x="600" y="407.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#4C1D95" text-anchor="middle">Inbox &amp; worker pool</text>
+<text x="600" y="427.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">a run per matching trigger</text>
+<text x="600" y="444.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">leases · limits · budgets</text>
+<rect x="710" y="380" width="180" height="80" rx="10" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.2"/>
+<text x="800" y="407.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#4C1D95" text-anchor="middle">Runner</text>
+<text x="800" y="427.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">agent loop · threads</text>
+<text x="800" y="444.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">fast path · batches</text>
+<rect x="910" y="380" width="180" height="80" rx="10" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.2"/>
+<text x="1000" y="407.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#4C1D95" text-anchor="middle">Tool registry</text>
+<text x="1000" y="427.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">allowlist · pinning</text>
+<text x="1000" y="444.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">sandbox · Notion · MCP</text>
+<line x1="490" y1="420" x2="508" y2="420" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<line x1="690" y1="420" x2="708" y2="420" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<line x1="890" y1="420" x2="908" y2="420" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="310" y="475" width="380" height="70" rx="10" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.2"/>
+<text x="500" y="497.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#4C1D95" text-anchor="middle">Registry</text>
+<text x="500" y="517.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">Agents as data, versioned: instruction, tools,</text>
+<text x="500" y="534.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">triggers, policy, model · sources · providers</text>
+<rect x="750" y="475" width="160" height="70" rx="10" fill="#FEE2E2" stroke="#EF4444" stroke-width="1.2"/>
+<text x="830" y="497.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#7F1D1D" text-anchor="middle">Vault</text>
+<text x="830" y="517.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#B91C1C" text-anchor="middle">sealed per tenant</text>
+<text x="830" y="534.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#B91C1C" text-anchor="middle">write-only</text>
+<rect x="930" y="475" width="160" height="70" rx="10" fill="#FEE2E2" stroke="#EF4444" stroke-width="1.2"/>
+<text x="1010" y="497.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#7F1D1D" text-anchor="middle">Human in the loop</text>
+<text x="1010" y="517.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#B91C1C" text-anchor="middle">approvals · questions</text>
+<text x="1010" y="534.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#B91C1C" text-anchor="middle">&amp; escalations</text>
+<rect x="310" y="560" width="380" height="70" rx="10" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.2"/>
+<text x="500" y="582.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#4C1D95" text-anchor="middle">Audit · costs · live status</text>
+<text x="500" y="602.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">SSE with replay, from every core process</text>
+<text x="500" y="619.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">every step an event of its run</text>
+<rect x="750" y="560" width="340" height="70" rx="10" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.2"/>
+<text x="920" y="582.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#4C1D95" text-anchor="middle">Skills &amp; memory</text>
+<text x="920" y="602.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">SKILL.md bundles · libraries from Notion</text>
+<text x="920" y="619.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">memory stores with versions</text>
+<rect x="310" y="665" width="300" height="255" rx="12" fill="#D1FAE5" stroke="#10B981" stroke-width="1.2"/>
+<text x="460" y="693" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#064E3B" text-anchor="middle">MongoDB · replica set</text>
+<text x="460" y="712" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#047857" text-anchor="middle">built in, or a service of its own</text>
+<rect x="325" y="726" width="270" height="20" rx="5" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1"/>
+<text x="337" y="740" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#064E3B" text-anchor="start">agents · versions · skills</text>
+<rect x="325" y="750" width="270" height="20" rx="5" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1"/>
+<text x="337" y="764" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#064E3B" text-anchor="start">sources · providers · runners</text>
+<rect x="325" y="774" width="270" height="20" rx="5" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1"/>
+<text x="337" y="788" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#064E3B" text-anchor="start">inbox · runs · events · live</text>
+<rect x="325" y="798" width="270" height="20" rx="5" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1"/>
+<text x="337" y="812" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#064E3B" text-anchor="start">memory_stores · vaults</text>
+<rect x="325" y="822" width="270" height="20" rx="5" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1"/>
+<text x="337" y="836" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#064E3B" text-anchor="start">escalations · waits · batches</text>
+<rect x="325" y="846" width="270" height="20" rx="5" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1"/>
+<text x="337" y="860" font-family="'JetBrains Mono', 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#064E3B" text-anchor="start">tenants · cores · leases</text>
+<text x="460" y="888" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#047857" text-anchor="middle">one database, separated by tenant</text>
+<text x="460" y="905" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#047857" text-anchor="middle">backup by Mongo dump</text>
+<line x1="460" y1="630" x2="460" y2="663" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="630" y="665" width="460" height="70" rx="10" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.2"/>
+<text x="860" y="687.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#4C1D95" text-anchor="middle">Sandbox provider · runner pool</text>
+<text x="860" y="707.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">runners as data: next to the core or on other hosts</text>
+<text x="860" y="724.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6D28D9" text-anchor="middle">placement per agent: least_loaded, first_fit, round_robin</text>
+<line x1="720" y1="460" x2="720" y2="663" stroke="#C2410C" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="630" y="755" width="460" height="165" rx="10" fill="#FEE2E2" stroke="#EF4444" stroke-width="1.2"/>
+<text x="860" y="799.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#7F1D1D" text-anchor="middle">Egress proxy</text>
+<text x="860" y="819.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#B91C1C" text-anchor="middle">the way out for the network allowlist</text>
+<text x="860" y="836.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#B91C1C" text-anchor="middle">placeholder → value from the vault (header · body)</text>
+<text x="860" y="853.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#B91C1C" text-anchor="middle">only the run's allow_hosts, HTTPS and HTTP</text>
+<text x="860" y="870.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#B91C1C" text-anchor="middle">runners on other hosts: a tunnel over WebSocket</text>
+<text x="860" y="887.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#B91C1C" text-anchor="middle">every access an event of the run</text>
+<rect x="290" y="970" width="820" height="260" rx="16" fill="#FAFAFF" stroke="#C2410C" stroke-width="1.8"/>
+<text x="1090" y="995" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#C2410C" text-anchor="end">Sandbox runner container · runtime sysbox-runc</text>
+<rect x="310" y="1020" width="230" height="80" rx="10" fill="#FFF7ED" stroke="#F97316" stroke-width="1.2"/>
+<text x="425" y="1047.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#7C2D12" text-anchor="middle">Runner API</text>
+<text x="425" y="1067.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#C2410C" text-anchor="middle">token · HTTPS on other hosts</text>
+<text x="425" y="1084.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#C2410C" text-anchor="middle">no secrets, no database</text>
+<rect x="310" y="1120" width="230" height="90" rx="10" fill="#FFF7ED" stroke="#F97316" stroke-width="1.2"/>
+<text x="425" y="1152.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#7C2D12" text-anchor="middle">Inner dockerd</text>
+<text x="425" y="1172.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#C2410C" text-anchor="middle">Images · a volume per agent</text>
+<text x="425" y="1189.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#C2410C" text-anchor="middle">CPU/RAM/PID limits</text>
+<line x1="425" y1="1100" x2="425" y2="1118" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="570" y="1015" width="520" height="195" rx="12" fill="#FFF7ED" stroke="#F97316" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="830" y="1040" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#7C2D12" text-anchor="middle">A sandbox per agent</text>
+<rect x="590" y="1055" width="150" height="100" rx="8" fill="#FFEDD5" stroke="#FB923C" stroke-width="1.2"/>
+<text x="665" y="1084" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#7C2D12" text-anchor="middle">Sandbox A</text>
+<text x="665" y="1104" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#9A3412" text-anchor="middle">/home/agent-a</text>
+<text x="665" y="1121" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#9A3412" text-anchor="middle">/memory/…</text>
+<text x="665" y="1138" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#9A3412" text-anchor="middle">+ threads</text>
+<rect x="760" y="1055" width="150" height="100" rx="8" fill="#FFEDD5" stroke="#FB923C" stroke-width="1.2"/>
+<text x="835" y="1084" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#7C2D12" text-anchor="middle">Sandbox B</text>
+<text x="835" y="1104" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#9A3412" text-anchor="middle">/home/agent-b</text>
+<text x="835" y="1121" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#9A3412" text-anchor="middle">/memory/…</text>
+<text x="835" y="1138" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#9A3412" text-anchor="middle">its own volume</text>
+<rect x="930" y="1055" width="150" height="100" rx="8" fill="#FFEDD5" stroke="#FB923C" stroke-width="1.2"/>
+<text x="1005" y="1084" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#7C2D12" text-anchor="middle">Sandbox …</text>
+<text x="1005" y="1104" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#9A3412" text-anchor="middle">Idle stop</text>
+<text x="1005" y="1121" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#9A3412" text-anchor="middle">woken when</text>
+<text x="1005" y="1138" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#9A3412" text-anchor="middle">needed</text>
+<text x="830" y="1185" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#C2410C" text-anchor="middle">no secrets, only placeholders · allowlist only through the egress proxy</text>
+<line x1="540" y1="1165" x2="568" y2="1165" stroke="#C2410C" stroke-width="1.4" marker-end="url(#arr)"/>
+<path d="M 630 700 L 620 700 L 620 955 L 425 955 L 425 1018" fill="none" stroke="#C2410C" stroke-width="1.4" marker-end="url(#arr)"/>
+<line x1="660" y1="1015" x2="660" y2="922" stroke="#B91C1C" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<text x="668" y="959" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#B91C1C" text-anchor="start">relay</text>
+<text x="30" y="262" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#374151" text-anchor="start">Inputs (sources)</text>
+<rect x="30" y="275" width="220" height="50" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="140" y="296" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Mailbox</text>
+<text x="140" y="316" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">IMAP with IDLE · demo mailbox</text>
+<line x1="250" y1="300" x2="265" y2="300" stroke="#4B5563" stroke-width="1.4"/>
+<rect x="30" y="339" width="220" height="50" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="140" y="360" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Mail to Ergando</text>
+<text x="140" y="380" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">SMTP receiver · Mailverse</text>
+<line x1="250" y1="364" x2="265" y2="364" stroke="#4B5563" stroke-width="1.4"/>
+<rect x="30" y="403" width="220" height="50" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="140" y="424" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Webhook</text>
+<text x="140" y="444" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Forms, systems</text>
+<line x1="250" y1="428" x2="265" y2="428" stroke="#4B5563" stroke-width="1.4"/>
+<rect x="30" y="467" width="220" height="50" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="140" y="488" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Schedule</text>
+<text x="140" y="508" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Cron</text>
+<line x1="250" y1="492" x2="265" y2="492" stroke="#4B5563" stroke-width="1.4"/>
+<rect x="30" y="531" width="220" height="50" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="140" y="552" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Notion</text>
+<text x="140" y="572" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Pages that come into a filter</text>
+<line x1="250" y1="556" x2="265" y2="556" stroke="#4B5563" stroke-width="1.4"/>
+<rect x="30" y="595" width="220" height="50" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="140" y="616" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Click / API</text>
+<text x="140" y="636" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Web UI · CLI · your own apps</text>
+<line x1="250" y1="620" x2="265" y2="620" stroke="#4B5563" stroke-width="1.4"/>
+<rect x="30" y="659" width="220" height="68" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="140" y="680.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Waits &amp; wake-ups</text>
+<text x="140" y="700.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Timers · watchers · signals</text>
+<text x="140" y="717.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">a run sleeps without tokens</text>
+<line x1="250" y1="693" x2="265" y2="693" stroke="#4B5563" stroke-width="1.4"/>
+<line x1="265" y1="300" x2="265" y2="693" stroke="#4B5563" stroke-width="1.4"/>
+<line x1="265" y1="420" x2="308" y2="420" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<text x="1150" y="262" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#374151" text-anchor="start">Outputs &amp; services</text>
+<rect x="1150" y="275" width="220" height="68" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="1260" y="296.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Model providers</text>
+<text x="1260" y="316.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Anthropic · Batches API</text>
+<text x="1260" y="333.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Requesty · LiteLLM · OpenRouter</text>
+<path d="M 860 380 L 860 362 L 1136 362 L 1136 309 L 1148 309" fill="none" stroke="#6D28D9" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="1150" y="355" width="220" height="46" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="1260" y="374" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Send email</text>
+<text x="1260" y="394" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">SMTP · forward · notices</text>
+<line x1="1122" y1="378" x2="1148" y2="378" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="1150" y="413" width="220" height="46" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="1260" y="432" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Notion</text>
+<text x="1260" y="452" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Read and write pages</text>
+<line x1="1122" y1="436" x2="1148" y2="436" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="1150" y="471" width="220" height="46" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="1260" y="490" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">External MCP servers</text>
+<text x="1260" y="510" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Pinned tools · OAuth</text>
+<line x1="1122" y1="494" x2="1148" y2="494" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="1150" y="529" width="220" height="46" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="1260" y="548" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Files &amp; storage</text>
+<text x="1260" y="568" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Storage area · artifacts</text>
+<line x1="1122" y1="552" x2="1148" y2="552" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="1150" y="587" width="220" height="46" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="1260" y="606" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Outgoing webhooks</text>
+<text x="1260" y="626" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Signed run events</text>
+<line x1="1122" y1="610" x2="1148" y2="610" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<line x1="1122" y1="378" x2="1122" y2="610" stroke="#4B5563" stroke-width="1.4"/>
+<line x1="1090" y1="420" x2="1122" y2="420" stroke="#4B5563" stroke-width="1.4"/>
+<rect x="1150" y="809" width="220" height="56" rx="10" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="1260" y="833" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Internet &amp; APIs</text>
+<text x="1260" y="853" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">only allowed hosts</text>
+<line x1="1090" y1="837" x2="1148" y2="837" stroke="#B91C1C" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="30" y="1265" width="1340" height="265" rx="16" fill="#FAFAFF" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="50" y="1292" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#374151" text-anchor="start">As it grows: several core processes on one database, runners on other hosts</text>
+<line x1="690" y1="1310" x2="690" y2="1512" stroke="#9CA3AF" stroke-width="1.4"/>
+<rect x="200" y="1310" width="320" height="44" rx="10" fill="#E5E7EB" stroke="#6B7280" stroke-width="1.2"/>
+<text x="360" y="1328" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">Reverse proxy · TLS</text>
+<text x="360" y="1348" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#374151" text-anchor="middle">spreads the requests, no sticky sessions</text>
+<line x1="360" y1="1354" x2="360" y2="1366" stroke="#4B5563" stroke-width="1.4"/>
+<line x1="140" y1="1366" x2="580" y2="1366" stroke="#4B5563" stroke-width="1.4"/>
+<line x1="140" y1="1366" x2="140" y2="1380" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="60" y="1382" width="160" height="44" rx="10" fill="#FAFAFF" stroke="#4F46E5" stroke-width="1.4"/>
+<text x="140" y="1408.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#4F46E5" text-anchor="middle">Core 1</text>
+<line x1="140" y1="1426" x2="140" y2="1440" stroke="#4B5563" stroke-width="1.4"/>
+<line x1="360" y1="1366" x2="360" y2="1380" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="280" y="1382" width="160" height="44" rx="10" fill="#FAFAFF" stroke="#4F46E5" stroke-width="1.4"/>
+<text x="360" y="1408.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#4F46E5" text-anchor="middle">Core 2</text>
+<line x1="360" y1="1426" x2="360" y2="1440" stroke="#4B5563" stroke-width="1.4"/>
+<line x1="580" y1="1366" x2="580" y2="1380" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="500" y="1382" width="160" height="44" rx="10" fill="#FAFAFF" stroke="#4F46E5" stroke-width="1.4"/>
+<text x="580" y="1408.5" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#4F46E5" text-anchor="middle">Core N</text>
+<line x1="580" y1="1426" x2="580" y2="1440" stroke="#4B5563" stroke-width="1.4"/>
+<line x1="140" y1="1440" x2="580" y2="1440" stroke="#4B5563" stroke-width="1.4"/>
+<line x1="360" y1="1440" x2="360" y2="1458" stroke="#4B5563" stroke-width="1.4" marker-end="url(#arr)"/>
+<rect x="90" y="1460" width="540" height="56" rx="10" fill="#D1FAE5" stroke="#10B981" stroke-width="1.2"/>
+<text x="360" y="1484" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#064E3B" text-anchor="middle">MongoDB replica set · a service of its own</text>
+<text x="360" y="1504" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#047857" text-anchor="middle">who is alive, who collects which source, limits over all cores</text>
+<rect x="720" y="1330" width="240" height="110" rx="10" fill="#FAFAFF" stroke="#4F46E5" stroke-width="1.4"/>
+<text x="840" y="1364" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700" fill="#4F46E5" text-anchor="middle">Core</text>
+<text x="840" y="1384" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">runner pool: placement per agent</text>
+<text x="840" y="1401" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">egress proxy for the allowlist</text>
+<text x="840" y="1418" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">tunnel at /egress/tunnel</text>
+<rect x="1110" y="1330" width="240" height="110" rx="10" fill="#FFF7ED" stroke="#F97316" stroke-width="1.2"/>
+<text x="1230" y="1364" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#7C2D12" text-anchor="middle">Runner on another host</text>
+<text x="1230" y="1384" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#C2410C" text-anchor="middle">behind its reverse proxy (TLS)</text>
+<text x="1230" y="1401" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#C2410C" text-anchor="middle">Sysbox · a sandbox per agent</text>
+<text x="1230" y="1418" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#C2410C" text-anchor="middle">relay for the allowlist</text>
+<line x1="960" y1="1362" x2="1108" y2="1362" stroke="#C2410C" stroke-width="1.4" marker-end="url(#arr)"/>
+<text x="1035" y="1354" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#C2410C" text-anchor="middle">HTTPS + token</text>
+<line x1="1110" y1="1408" x2="962" y2="1408" stroke="#B91C1C" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<text x="1035" y="1426" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#B91C1C" text-anchor="middle">WSS · egress tunnel</text>
+<text x="720" y="1474" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Runners are data like model providers; an agent's sandbox stays where its files are.</text>
+<text x="720" y="1491" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">The network allowlist, and with it the tunnel, works with a single core process for now.</text>
+<text x="30" y="1560" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="700" fill="#374151" text-anchor="start">Modes:</text>
+<text x="125" y="1560" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">split (default) – core and runner apart  ·  single – both in one container under sysbox-runc, for small, trusted installations  ·  dev – sandboxes on the local Docker</text>
+<rect x="30" y="1577" width="16" height="16" rx="4" fill="#DBEAFE" stroke="#3B82F6" stroke-width="1.2"/>
+<text x="54" y="1590" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#374151" text-anchor="start">Interfaces</text>
+<rect x="186" y="1577" width="16" height="16" rx="4" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.2"/>
+<text x="210" y="1590" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#374151" text-anchor="start">Engine</text>
+<rect x="272" y="1577" width="16" height="16" rx="4" fill="#FEE2E2" stroke="#EF4444" stroke-width="1.2"/>
+<text x="296" y="1590" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#374151" text-anchor="start">Security</text>
+<rect x="400" y="1577" width="16" height="16" rx="4" fill="#D1FAE5" stroke="#10B981" stroke-width="1.2"/>
+<text x="424" y="1590" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#374151" text-anchor="start">Data</text>
+<rect x="493" y="1577" width="16" height="16" rx="4" fill="#FFEDD5" stroke="#FB923C" stroke-width="1.2"/>
+<text x="517" y="1590" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#374151" text-anchor="start">Sandboxes</text>
+<rect x="614" y="1577" width="16" height="16" rx="4" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.2"/>
+<text x="638" y="1590" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#374151" text-anchor="start">external</text>
+<rect x="726" y="1577" width="16" height="16" rx="4" fill="#FAFAFF" stroke="#8B5CF6" stroke-width="1.2" stroke-dasharray="3 2"/>
+<text x="750" y="1590" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#374151" text-anchor="start">per tenant</text>
+<text x="1370" y="1590" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6B7280" text-anchor="end">ergando.dev</text>
+</svg>

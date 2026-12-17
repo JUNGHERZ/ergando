@@ -1,0 +1,120 @@
+# Ergando in split mode from the published images: the core (API, web UI,
+# MongoDB) and the sandbox runner beside it. deploy/compose.split.yaml is the
+# same setup built from the source; a test keeps the two in step.
+#
+# Put this file on the server with a .env next to it, then
+# `docker compose up -d`. The .env needs at least:
+#
+#   API_TOKEN=...            the start token, e.g. from `openssl rand -base64 32`
+#   RUNNER_TOKEN=...         the runner's token, made the same way
+#   ERGANDO_MASTER_KEY=...   seals the vault and webhook secrets (32 bytes: `openssl rand -base64 32`)
+#   MODE=imap                real operation; without it Ergando starts with the demo agents
+#
+# and optionally ERGANDO_VERSION=<version> to pin a release (default latest).
+# The runner needs the Sysbox runtime on the host (sysbox-runc). The core
+# listens on 127.0.0.1:8787 only: put a reverse proxy with TLS in front and set
+# ERGANDO_PUBLIC_URL and ERGANDO_TRUST_PROXY=1. The .env is used for the ${…}
+# placeholders only and is not passed to any service by itself, so the runner
+# sees only what is named for it below. Every setting: docs/CONFIGURATION.md.
+services:
+  core:
+    image: ghcr.io/jungherz/ergando:${ERGANDO_VERSION:-latest}
+    restart: unless-stopped
+    # Only on this host: a reverse proxy with TLS goes in front (ERGANDO_PUBLIC_URL, ERGANDO_TRUST_PROXY=1)
+    ports:
+      - "127.0.0.1:8787:8787"
+    # Docker's stop deadline and the entrypoint's budget must match.
+    stop_grace_period: 15s
+    environment:
+      STOP_GRACE_SECONDS: "15"
+      MODE: ${MODE:-fake}
+      # Optional: the demo's language in fake mode, en (default) or de
+      ERGANDO_DEMO_LANG: ${ERGANDO_DEMO_LANG:-}
+      API_TOKEN: ${API_TOKEN:?API_TOKEN must be set in the .env}
+      # Optional: the token that manages tenants; empty: only the default tenant
+      ERGANDO_ADMIN_TOKEN: ${ERGANDO_ADMIN_TOKEN:-}
+      # Optional: for a provider on the Anthropic API directly, which refers to
+      # it as api_key: ${env:ANTHROPIC_API_KEY}. Empty counts as not set.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Optional: the public address for the links in approval mails, OAuth and uploads
+      ERGANDO_PUBLIC_URL: ${ERGANDO_PUBLIC_URL:-}
+      # Optional: whose X-Forwarded-For to believe, for the limits per client address: the number of
+      # proxies in front (1 behind one reverse proxy) or their addresses; empty: nobody's
+      ERGANDO_TRUST_PROXY: ${ERGANDO_TRUST_PROXY:-}
+      # Optional: the mail server for forwards, escalation and approval mails, and who gets
+      # escalations. Empty counts as not set: without SMTP_HOST no mail goes out.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_TLS: ${SMTP_TLS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      ESCALATION_NOTIFY_TO: ${ESCALATION_NOTIFY_TO:-}
+      # Optional: the default provider through the Requesty router (its key, also as
+      # REQUESTY_API_KEY, its address, model, thinking effort and output cap); empty counts as not set
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      REQUESTY_API_KEY: ${REQUESTY_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_EFFORT: ${LLM_EFFORT:-}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-}
+      # Optional: the model of the assistant in the web UI as <provider>/<model>;
+      # empty: the default provider with LLM_MODEL
+      ERGANDO_ASSISTANT: ${ERGANDO_ASSISTANT:-}
+      # Optional: seals secrets at rest (the vault, the signing secrets of outgoing
+      # webhooks); without it there is no vault and no webhook can be created
+      ERGANDO_MASTER_KEY: ${ERGANDO_MASTER_KEY:-}
+      # Optional: incoming webhooks of sources of kind webhook (/trigger/webhook/<source>) take posts
+      # only with TRIGGER_WEBHOOK_ENABLED=true and a WEBHOOK_TOKEN
+      TRIGGER_WEBHOOK_ENABLED: ${TRIGGER_WEBHOOK_ENABLED:-}
+      WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:-}
+      # Optional: how often sources are fetched, how many runs work at once, how long items stay in the
+      # inbox, how many mails one pass fetches, the largest inbound mail (also over Mailverse), and the
+      # client metadata document for MCP sign-ins; empty counts as not set (docs/CONFIGURATION.md)
+      POLL_INTERVAL_MS: ${POLL_INTERVAL_MS:-}
+      ERGANDO_MAX_PARALLEL: ${ERGANDO_MAX_PARALLEL:-}
+      INBOX_RETENTION_DAYS: ${INBOX_RETENTION_DAYS:-}
+      MAX_EMAILS_PER_RUN: ${MAX_EMAILS_PER_RUN:-}
+      ERGANDO_INBOUND_MAX_SIZE: ${ERGANDO_INBOUND_MAX_SIZE:-}
+      ERGANDO_MCP_CIMD: ${ERGANDO_MCP_CIMD:-}
+      # The sandboxes: the runner beside it, with its token
+      ERGANDO_MODE: split
+      RUNNER_URL: http://runner:8788
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?RUNNER_TOKEN must be set in the .env}
+      # The most one sandbox gets, whatever an agent asks for
+      SANDBOX_MAX_CPUS: ${SANDBOX_MAX_CPUS:-2}
+      SANDBOX_MAX_MEMORY: ${SANDBOX_MAX_MEMORY:-4g}
+      # Optional: how a new sandbox chooses among further runners (runners.create): least_loaded (empty), first_fit
+      # or round_robin
+      ERGANDO_RUNNER_STRATEGY: ${ERGANDO_RUNNER_STRATEGY:-}
+      # The egress proxy of sandboxes with the network allowlist: in split it listens on 0.0.0.0, and only
+      # the runner's relay reaches it over this network (no port is published; it answers nothing without a run's token)
+      ERGANDO_EGRESS_PORT: "8790"
+    volumes:
+      - db:/data/db
+      - files:/data/files
+
+  runner:
+    image: ghcr.io/jungherz/ergando-runner:${ERGANDO_VERSION:-latest}
+    runtime: sysbox-runc
+    restart: unless-stopped
+    # The runner, then its dockerd with the sandboxes (10 s): the budget is the entrypoint's
+    stop_grace_period: 30s
+    environment:
+      STOP_GRACE_SECONDS: "30"
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?RUNNER_TOKEN must be set in the .env}
+      # Optional: ranges public sandboxes must not reach besides the internal ones, such as the host's own
+      # public addresses (comma-separated CIDRs)
+      SANDBOX_BLOCK_CIDRS: ${SANDBOX_BLOCK_CIDRS:-}
+      # Free space on the disk of runner-docker below which no command starts and a running one ends
+      SANDBOX_DISK_FLOOR: ${SANDBOX_DISK_FLOOR:-10%}
+      # The network allowlist: the relay on the sandboxes' bridge passes their bytes to the core's egress
+      # proxy; it holds no secret (the core checks each run's token). Without it, no allowlist on this runner
+      SANDBOX_EGRESS_UPSTREAM: core:8790
+    volumes:
+      - runner-docker:/var/lib/docker
+
+volumes:
+  db:
+  files:
+  runner-docker:

@@ -1,0 +1,18 @@
+node_modules
+dist/
+data/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+ui/dist/
+_site/
+.playwright-cli/
+
+# Local Claude Code settings: may contain credentials
+.claude/settings*.json
+
+# Real sources (mailboxes, hooks) stay local; only examples belong in the repo
+sources/*.yaml
+!sources/*.example.yaml

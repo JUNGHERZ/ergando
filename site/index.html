@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>(function(d){d.classList.add("js");try{var t=localStorage.getItem("ergando-theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t)}catch(e){}})(document.documentElement)</script>
+<title>Ergando · Every agent in its own cell</title>
+<meta name="description" content="Ergando runs AI agents on your own server: mail, webhooks and Notion pages come in, agents file, forward, ask or escalate, each in its own sandbox, bound by policy and written to the audit log. MCP-first, self-hosted, Fair Source.">
+<link rel="canonical" href="https://ergando.dev/">
+<link rel="alternate" hreflang="en" href="https://ergando.dev/">
+<link rel="alternate" hreflang="de" href="https://ergando.dev/de/">
+<link rel="alternate" hreflang="x-default" href="https://ergando.dev/">
+<link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt">
+<meta name="theme-color" content="#0E2530">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/assets/img/ergando-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/sora-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ergando">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:url" content="https://ergando.dev/">
+<meta property="og:title" content="Ergando · Every agent in its own cell">
+<meta property="og:description" content="Self-hosted AI agents for mail, webhooks and Notion: each in its own sandbox, bound by policy, fully audited, driven over MCP.">
+<meta property="og:image" content="https://ergando.dev/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ergando: every agent in its own cell">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ergando · Every agent in its own cell">
+<meta name="twitter:description" content="Self-hosted AI agents for mail, webhooks and Notion: each in its own sandbox, bound by policy, fully audited, driven over MCP.">
+<meta name="twitter:image" content="https://ergando.dev/assets/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://ergando.dev/#software",
+      "name": "Ergando",
+      "url": "https://ergando.dev/",
+      "description": "Ergando runs AI agents on your own server. Mail, webhooks and Notion pages come in; agents decide what happens: file, forward, ask, escalate. Each one works in its own sandbox, and every step is bound by policy and written to the audit log.",
+      "applicationCategory": "BusinessApplication",
+      "applicationSubCategory": "AI agent runtime",
+      "operatingSystem": "Linux (Docker)",
+      "softwareVersion": "0.9.1",
+      "inLanguage": ["en", "de"],
+      "license": "https://github.com/JUNGHERZ/ergando/blob/main/LICENSE.md",
+      "downloadUrl": "https://github.com/JUNGHERZ/ergando",
+      "installUrl": "https://ergando.dev/#start",
+      "image": "https://ergando.dev/assets/og-image.png",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+      "author": { "@id": "https://ergando.dev/#organization" },
+      "publisher": { "@id": "https://ergando.dev/#organization" },
+      "sameAs": ["https://github.com/JUNGHERZ/ergando"]
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://ergando.dev/#organization",
+      "name": "Jungherz GmbH",
+      "url": "https://github.com/JUNGHERZ",
+      "logo": "https://ergando.dev/assets/img/apple-touch-icon.png",
+      "sameAs": ["https://github.com/JUNGHERZ"]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head dark" id="top">
+<svg class="deco" aria-hidden="true" width="720" height="600" viewBox="0 0 720 600"><g fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="2"><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(303 70)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(404.5 70)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(506 70)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(607.5 70)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(252.25 158)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(353.75 158)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(455.25 158)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(658.25 158)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(201.5 246)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(303 246)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(404.5 246)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(506 246)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(607.5 246)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(150.75 334)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(252.25 334)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(353.75 334)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(455.25 334)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(556.75 334)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(201.5 422)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(303 422)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(404.5 422)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(506 422)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(252.25 510)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(353.75 510)"/><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(455.25 510)"/></g><polygon points="0,-54 46.77,-27 46.77,27 0,54 -46.77,27 -46.77,-27" transform="translate(556.75 158)" fill="#F5A623" opacity="0.9"/></svg>
+<svg class="deco-phone" aria-hidden="true" width="300" height="260" viewBox="0 0 300 260"><g fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="2"><polygon points="0,-40 34.64,-20 34.64,20 0,40 -34.64,20 -34.64,-20" transform="translate(110 60)"/><polygon points="0,-40 34.64,-20 34.64,20 0,40 -34.64,20 -34.64,-20" transform="translate(186 60)"/><polygon points="0,-40 34.64,-20 34.64,20 0,40 -34.64,20 -34.64,-20" transform="translate(72 126)"/><polygon points="0,-40 34.64,-20 34.64,20 0,40 -34.64,20 -34.64,-20" transform="translate(148 126)"/><polygon points="0,-40 34.64,-20 34.64,20 0,40 -34.64,20 -34.64,-20" transform="translate(110 192)"/><polygon points="0,-40 34.64,-20 34.64,20 0,40 -34.64,20 -34.64,-20" transform="translate(186 192)"/></g><polygon points="0,-40 34.64,-20 34.64,20 0,40 -34.64,20 -34.64,-20" transform="translate(224 126)" fill="#F5A623" opacity="0.9"/></svg>
+
+<nav class="topnav" aria-label="Main">
+<a class="brand" href="#top" aria-label="Ergando, to the top"><svg width="36" height="36" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#1A3D4E"/><polygon points="32.41,19 45.83,26.75 45.83,42.25 32.41,50 18.99,42.25 18.99,26.75" fill="#FFFFFF"/><polygon points="63.59,19 77.01,26.75 77.01,42.25 63.59,50 50.17,42.25 50.17,26.75" fill="#F5A623"/><polygon points="48,46 61.42,53.75 61.42,69.25 48,77 34.58,69.25 34.58,53.75" fill="#FFFFFF"/></svg><span class="wordmark">ergando</span></a>
+<div class="nav-links">
+<a href="#how">How it works</a>
+<a href="#mcp">MCP</a>
+<a href="#security">Security</a>
+<a href="#architecture">Architecture</a>
+<a href="/docs/">Docs</a>
+</div>
+<div class="nav-right">
+<button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode" data-label-dark="Switch to dark mode" data-label-light="Switch to light mode"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg></button>
+<a class="lang" href="/de/" hreflang="de" lang="de" aria-label="Deutsch"><span class="lang-long">Deutsch</span><span class="lang-short">DE</span></a>
+<a class="nav-extra nav-gh" href="https://github.com/JUNGHERZ/ergando"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.1-1.3-.3-2.5-1-3.5.3-1.2.3-2.4 0-3.5 0 0-1 0-3 1.5-2.6-.5-5.4-.5-8 0C6 2 5 2 5 2c-.3 1.2-.3 2.4 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.4.5-.7 1-.9 1.7-.2.6-.2 1.2-.1 1.8v4"/><path d="M9 18c-4.5 2-5-2-7-2"/></svg><span class="gh-text">GitHub</span></a>
+<a class="btn btn-primary" href="#start">Quick start</a>
+<details class="menu">
+<summary aria-label="Open the menu" data-label-open="Open the menu" data-label-close="Close the menu"><svg class="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></summary>
+<div class="menu-panel">
+<a href="#how">How it works</a>
+<a href="#mcp">MCP</a>
+<a href="#security">Security</a>
+<a href="#architecture">Architecture</a>
+<a href="/docs/">Docs</a>
+<hr>
+<a href="https://github.com/JUNGHERZ/ergando">GitHub</a>
+<a href="/de/" hreflang="de" lang="de">Deutsch</a>
+<a class="btn btn-primary" href="#start">Quick start</a>
+</div>
+</details>
+</div>
+</nav>
+
+<div class="hero">
+<div class="hero-text">
+<p class="hero-pill"><span class="dot pulse"></span>Self-hosted · MCP-first · audited</p>
+<h1>Every agent in its own cell.</h1>
+<p class="hero-lead">Ergando runs AI agents on your own server. Mail, webhooks and Notion pages come in; agents decide what happens: file, forward, ask, escalate. Each one works in its own sandbox, and every step is bound by policy and written to the audit log.</p>
+<div class="hero-cta">
+<a class="btn btn-primary btn-lg" href="#start">Quick start<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn btn-ghost btn-lg" href="https://github.com/JUNGHERZ/ergando">View on GitHub</a>
+</div>
+<p class="hero-note">Drive it over MCP from Claude, Claude Code, ChatGPT, Notion or Open WebUI, from the web UI or from the command line · English and German · Node 22, MongoDB 8, Docker with Sysbox</p>
+</div>
+
+<figure class="run-card" aria-label="Example: a run that waits for your approval">
+<div class="run-head">
+<span class="run-no">#1042</span>
+<span class="run-agent">invoice-intake</span>
+<span class="run-state"><span class="dot pulse"></span>Waiting for your approval</span>
+</div>
+<p class="run-subject">Invoice 2026-118 from billing@example.com · 2 attachments</p>
+<ol class="run-steps">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="#8FD6B4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg><div class="s-body"><div class="s-title">Read the mail and its attachments</div><div class="s-sub">claude-opus-5-5 · effort high</div></div><span class="s-time">1.4 s</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="#8FD6B4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg><div class="s-body"><div class="s-title">Filed the PDF under invoices/2026-12</div><div class="s-sub">storage.save_attachments · idempotent</div></div><span class="s-time">0.1 s</span></li>
+<li class="is-waiting"><svg viewBox="0 0 24 24" fill="none" stroke="#F5A623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div class="s-body"><div class="s-title">Forward it to accounting@example.com</div><div class="s-sub">mail.forward · at most once · approval mail sent to you</div><div class="run-actions" aria-hidden="true"><span class="fake-btn deny">Deny</span><span class="fake-btn approve">Approve</span></div></div></li>
+<li class="is-next"><svg viewBox="0 0 24 24" fill="none" stroke="#6F8796" stroke-width="2" stroke-dasharray="3 3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg><div class="s-body"><div class="s-title">Mark the mail as read</div><div class="s-sub">mail.mark_seen</div></div></li>
+</ol>
+<div class="run-foot"><span>Turn 3 of 8</span><span>0.021 $</span><span class="cache">62 % from cache<span class="cache-bar"><span style="width:62%"></span></span></span></div>
+</figure>
+</div>
+</header>
+
+<main id="main">
+<section class="section" id="what">
+<div class="wrap">
+<p class="eyebrow">What it is</p>
+<h2>A lean executor for an in-house AI workforce.</h2>
+<p class="lead">Ergando is the place where your agents run, their tasks are defined, guardrails apply and everything is audited. It is built for the kind of work where something comes in and a few actions follow, the kind that visual workflow builders make heavy.</p>
+<div class="grid-3 cards">
+<div class="card raised">
+<div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div>
+<h3>Agents are data</h3>
+<p>Instruction, model, tools, policy, budget and triggers form one versioned document. A new automation is a new document: no deployment, no rebuild, and every earlier version stays.</p>
+</div>
+<div class="card raised">
+<div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l7.9 4.6v9.2L12 21.2l-7.9-4.6V7.4z"/><path d="M12 8.5l3.5 2v4l-3.5 2-3.5-2v-4z"/></svg></div>
+<h3>A sandbox per agent</h3>
+<p>Each agent gets its own container with a home, a terminal and files, under Sysbox. No network, a list of hosts or the open internet, and keys it only ever sees as placeholders.</p>
+</div>
+<div class="card raised">
+<div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v5"/></svg></div>
+<h3>MCP-first</h3>
+<p>One catalog of <span data-fill="operations">118</span> operations, each a REST route, an MCP tool and a CLI command. The web UI is built on the same API and can do nothing it cannot.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="section plain" id="how">
+<div class="wrap">
+<p class="eyebrow">How a run works</p>
+<h2>From an incoming item to a finished, audited run.</h2>
+<ol class="flow">
+<li class="flow-step"><span class="flow-no">1</span><h3 class="flow-title">Source</h3><p>A mailbox, mail sent to Ergando, a webhook, a Notion database, a schedule or a manual run</p></li>
+<li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+<li class="flow-step"><span class="flow-no">2</span><h3 class="flow-title">Trigger</h3><p>Matches the item, adds its own task, may act on a fast path without any model</p></li>
+<li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+<li class="flow-step is-agent"><span class="flow-no">3</span><h3 class="flow-title">Agent</h3><p>Model, tools, policy and budget: the upper limit for everything the run does</p></li>
+<li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+<li class="flow-step"><span class="flow-no">4</span><h3 class="flow-title">Tools</h3><p>Mail, files, Notion, sandbox, memory, MCP servers, each checked before it runs</p></li>
+<li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+<li class="flow-step"><span class="flow-no">5</span><h3 class="flow-title">Audit</h3><p>Every step is an event: follow it live, replay it, export it as JSON</p></li>
+</ol>
+
+<div class="features">
+<div class="feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><div><h3>Fast path</h3><p>Clear cases act without a model: free, instant and reproducible.</p></div></div>
+<div class="feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><div><h3>Approval by mail</h3><p>A tool can need a person's yes. The mail links to a confirmation page, so a scanner opening links decides nothing.</p></div></div>
+<div class="feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.1A8 8 0 1 1 21 12z"/><path d="M10 9.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.5M12 16h.01"/></svg><div><h3>Questions to people</h3><p>An agent asks, the run waits without holding a worker, and the answer comes back as data.</p></div></div>
+<div class="feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg><div><h3>Threads</h3><p>A coordinator delegates parts in parallel. A thread never gets more rights than its run.</p></div></div>
+<div class="feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><div><h3>Sleep and wake</h3><p>Timers, watchers and signals: a run sleeps for hours or days without spending tokens.</p></div></div>
+<div class="feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><div><h3>No hurry, half the price</h3><p>Runs without hurry go through Anthropic's batch API and cost half as much.</p></div></div>
+</div>
+<p class="callout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span><strong>Runs survive crashes.</strong> Every step is an event written in a transaction. A mail goes out at most once, and if it is unclear whether it did, a person decides instead of the machine sending it twice.</span></p>
+</div>
+</section>
+
+<section class="section" id="connect">
+<div class="wrap">
+<p class="eyebrow">Connections</p>
+<h2>Your inboxes, your models, your tools.</h2>
+<div class="grid-3 cards lists">
+<div class="card">
+<h3 class="list-title">What comes in</h3>
+<ul class="ticks">
+<li>IMAP mailboxes, from the current mail on or with older mail on request</li>
+<li>Mail sent to Ergando, by its own SMTP intake or Mailverse, with SPF, DKIM and DMARC checked</li>
+<li>Webhooks with idempotency keys</li>
+<li>Notion databases</li>
+<li>Schedules in your time zone</li>
+<li>Manual runs with files, from the UI, the API or MCP</li>
+</ul>
+</div>
+<div class="card">
+<h3 class="list-title">Which models</h3>
+<ul class="ticks">
+<li>The Anthropic API, directly or through Requesty</li>
+<li>Any OpenAI-compatible endpoint: OpenRouter, LiteLLM, Ollama, vLLM</li>
+<li>Model, effort and thinking set per agent</li>
+<li>Prompt caching, also for Claude behind routers</li>
+<li>Costs per run from your own price table</li>
+</ul>
+</div>
+<div class="card">
+<h3 class="list-title">What agents can do</h3>
+<ul class="ticks">
+<li>Read, file, forward and move mail</li>
+<li>Run Python, Node and git in their sandbox</li>
+<li>Read and write Notion pages</li>
+<li>Keep memory in versioned stores</li>
+<li>Use other MCP servers, with OAuth</li>
+<li>Delegate, ask a person, sleep and schedule themselves</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="section plain" id="mcp">
+<div class="wrap">
+<div class="split">
+<div class="split-text">
+<p class="eyebrow">MCP-first</p>
+<h2>Let your assistant set it up.</h2>
+<p class="lead">Add Ergando as an MCP server to Claude, ChatGPT, Notion or Open WebUI and ask for an agent: your assistant lists your sources, checks the draft, saves it switched off and makes a dry run first. You sign in with OAuth on Ergando's own page; a client token works too.</p>
+<ul class="checks">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>One catalog: REST, MCP and the remote CLI cannot drift apart</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Lists page, deletes ask twice, errors carry a code and a hint</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>The handbook is an MCP resource, so your assistant looks things up instead of guessing</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Claude, ChatGPT and Notion connect from their cloud over public HTTPS; Claude Code and Open WebUI also reach Ergando inside your network</span></li>
+</ul>
+</div>
+<div class="cl">
+<input type="radio" name="cl" id="cl-claude" class="cl-in" checked>
+<input type="radio" name="cl" id="cl-chatgpt" class="cl-in">
+<input type="radio" name="cl" id="cl-notion" class="cl-in">
+<input type="radio" name="cl" id="cl-owui" class="cl-in">
+<div class="cl-tabs" role="group" aria-label="Connect from"><label for="cl-claude">Claude</label><label for="cl-chatgpt">ChatGPT</label><label for="cl-notion">Notion</label><label for="cl-owui">Open WebUI</label></div>
+<div class="cl-panel cl-p-claude">
+<div class="cl-head"><h3 class="cl-name">claude.ai</h3><span class="cl-where">web and desktop, then also in the phone app</span></div>
+<ol class="cl-steps">
+<li><span class="num">1</span><span>Open <span class="cl-path">Customize › Connectors</span> and choose <strong>Add</strong> › <strong>Add custom connector</strong>.</span></li>
+<li><span class="num">2</span><span>Enter <span class="cl-path">https://ergando.example.com/mcp</span>, keep the sign-in Claude detects (OAuth) and choose <strong>Add</strong>.</span></li>
+<li><span class="num">3</span><span>Choose <strong>Connect</strong> and approve on Ergando's own page with your start token.</span></li>
+</ol>
+<ul class="cl-notes">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>Every plan, Free with one custom connector. In Team and Enterprise an owner adds it under Organization settings › Connectors, and each member connects.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>Claude Code: <code>claude mcp add <span class="nw">--transport</span> http ergando https://ergando.example.com/mcp</code>, then <code>/mcp</code> to sign in the same way.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>Per tool you can set Always allow, Needs approval or Blocked.</span></li>
+</ul>
+</div>
+<div class="cl-panel cl-p-chatgpt">
+<div class="cl-head"><h3 class="cl-name">ChatGPT</h3><span class="cl-where">chatgpt.com, as a plugin</span></div>
+<ol class="cl-steps">
+<li><span class="num">1</span><span>Open <span class="cl-path">chatgpt.com/plugins</span> and choose <strong>+</strong> › <strong>Add custom MCP server</strong>.</span></li>
+<li><span class="num">2</span><span>Under Connection enter the server URL <span class="cl-path">https://ergando.example.com/mcp</span> and pick <strong>OAuth</strong>.</span></li>
+<li><span class="num">3</span><span>Confirm, choose <strong>Create as a plugin</strong>, install it and approve on Ergando's own page.</span></li>
+</ol>
+<ul class="cl-notes">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>Business and Enterprise: admins and owners, or members with the permission “Create plugins with MCPs”.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>OAuth only, no API keys; ChatGPT asks before every tool that changes something.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>On the web only, not in the phone app.</span></li>
+</ul>
+</div>
+<div class="cl-panel cl-p-notion">
+<div class="cl-head"><h3 class="cl-name">Notion</h3><span class="cl-where">Notion Agent and custom agents</span></div>
+<ol class="cl-steps">
+<li><span class="num">1</span><span>A workspace admin turns on <span class="cl-path">Settings › Connections › Manage › Enable custom MCP servers</span>.</span></li>
+<li><span class="num">2</span><span>In a custom agent: <span class="cl-path">Tools &amp; Access › Add connection › Custom MCP server</span>. For Notion Agent in chat: <span class="cl-path">Connections › Discover › Add Custom MCP</span>.</span></li>
+<li><span class="num">3</span><span>Enter <span class="cl-path">https://ergando.example.com/mcp</span> and choose <strong>Connect</strong>: OAuth on Ergando's page, or a client token as a header.</span></li>
+</ol>
+<ul class="cl-notes">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>Business and Enterprise, on the web and the desktop app.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>Tools that change something ask first (“Always ask”) unless you allow them.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>A connection belongs to one agent and to the person who signed in.</span></li>
+</ul>
+</div>
+<div class="cl-panel cl-p-owui">
+<div class="cl-head"><h3 class="cl-name">Open WebUI</h3><span class="cl-where">0.6.31 or later</span></div>
+<ol class="cl-steps">
+<li><span class="num">1</span><span>As admin open <span class="cl-path">Settings › Integrations</span> and, next to Connectors, choose <strong>+</strong> › <strong>MCP</strong> (Streamable HTTP).</span></li>
+<li><span class="num">2</span><span>Enter <span class="cl-path">https://ergando.example.com/mcp</span> and the sign-in: <strong>OAuth 2.1</strong>, where each user signs in on Ergando's page, or <strong>Bearer</strong> with a client token.</span></li>
+<li><span class="num">3</span><span>For OAuth 2.1 choose <strong>Check OAuth Discovery</strong> and <strong>Register Client</strong>, otherwise <strong>Verify Connection</strong>; then <strong>Save</strong>.</span></li>
+<li><span class="num">4</span><span>In a chat, switch Ergando on under <span class="cl-path">+ › Tools</span>.</span></li>
+</ol>
+<ul class="cl-notes">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>Open WebUI's own server connects, so Ergando can stay inside your network.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>Admins limit the tools to users or groups under Access.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg><span>Keep WEBUI_SECRET_KEY the same across restarts, or stored sign-ins stop working.</span></li>
+</ul>
+</div>
+</div>
+</div>
+<figure class="chat" data-chat aria-label="Example: your assistant creates an agent over MCP">
+<div class="chat-talk">
+<div class="chat-head"><span class="chat-ava"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.1A8 8 0 1 1 21 12z"/></svg></span><p class="chat-who"><strong data-chat-who>Your assistant</strong>with Ergando as an MCP server</p></div>
+<p class="chat-me">Create an agent that files invoices from the inbox and asks me before it forwards anything.</p>
+<div class="chat-calls">
+<p>Ergando · 5 calls</p>
+<ol>
+<li class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg><code>sources_list</code><span>2 sources</span></li>
+<li class="rv" style="--d:0.45s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg><code>tools_list</code><span>23 tools</span></li>
+<li class="rv" style="--d:0.9s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg><code>agents_validate</code><span>ok</span></li>
+<li class="rv" style="--d:1.35s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg><code>agents_create</code><span>invoice-intake v1, off</span></li>
+<li class="rv" style="--d:1.8s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg><code>agents_dryrun</code><span>3 mails · 0.04 $<small>files 2 PDFs, forwards 1 after your approval</small></span></li>
+</ol>
+</div>
+<p class="chat-say rv" style="--d:2.6s">invoice-intake is saved and switched off. Switch it on when the dry run looks right.</p>
+</div>
+<div class="chat-res">
+<p class="chat-in"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#1A3D4E"/><polygon points="32.41,19 45.83,26.75 45.83,42.25 32.41,50 18.99,42.25 18.99,26.75" fill="#FFFFFF"/><polygon points="63.59,19 77.01,26.75 77.01,42.25 63.59,50 50.17,42.25 50.17,26.75" fill="#F5A623"/><polygon points="48,46 61.42,53.75 61.42,69.25 48,77 34.58,69.25 34.58,53.75" fill="#FFFFFF"/></svg>In Ergando</p>
+<div class="agent-mini rv" style="--d:1.6s">
+<div class="am-head"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l7.9 4.6v9.2L12 21.2l-7.9-4.6V7.4z"/><path d="M12 8.5l3.5 2v4l-3.5 2-3.5-2v-4z"/></svg></span><strong>invoice-intake</strong><span class="tag">v1</span><span class="tag">switched off</span></div>
+<p class="am-desc">Files invoices from the inbox and asks before it forwards anything.</p>
+<div class="am-dry rv" style="--d:2.3s">
+<p><span>Dry run · 3 mails</span><span>nothing changes</span></p>
+<ul>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg>Would file 2 PDFs under invoices/2026-12</li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Would forward 1 to accounting@example.com, after your approval</li>
+</ul>
+</div>
+<div class="am-foot"><span>0.04 $ for the dry run</span><span class="fake-switch" aria-hidden="true">Switch on</span></div>
+</div>
+</div>
+</figure>
+</div>
+</section>
+
+<section class="section" id="ui">
+<div class="wrap">
+<p class="eyebrow">Web UI</p>
+<h2>Watch every run as it happens.</h2>
+<p class="lead">MCP-first does not mean flying blind. Steps, tool calls, costs and approvals arrive live from the database: the web UI shows the whole process as a graph, every run and what waits for you. It installs as an app and comes light and dark, in English and German.</p>
+<figure class="ui-demo" data-ui>
+<div class="ui-shot" aria-hidden="true" data-st-run="running" data-st-wait="waiting for approval" data-st-done="done" data-model="at the model" data-work="at work" data-tool="tool" data-wait="waits for approval of">
+<div class="ui-pane ui-proc">
+<div class="ui-ph"><b>Process</b><span>24 hours</span><span class="ui-legend">Line width: runs in the window · moving line: a run at work now</span><span class="ui-live">Live</span></div>
+<div class="ui-now"><b>Now</b><span class="now-c" data-st="run" data-r="#1043">#1043 · supplier-notes · at the model</span><span class="now-c" data-st="wait" data-r="#1042">#1042 · invoice-intake · waits for approval of mail.forward</span></div>
+<div class="fl">
+<div class="fl-col"><p class="fl-h">Sources<span>3</span></p><div class="fl-ns">
+<div class="fl-n" data-n="inbox"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg></span><span class="fl-t"><b>inbox</b><small>IMAP mailbox</small></span></div>
+<div class="fl-n" data-n="mondays"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="fl-t"><b>mondays</b><small>Schedule (cron)</small></span></div>
+<div class="fl-n" data-n="portal"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v4M15 3v4M6.5 7h11v3.5a5.5 5.5 0 0 1-11 0zM12 16v5"/></svg></span><span class="fl-t"><b>portal</b><small>Webhook</small></span></div>
+</div></div>
+<svg class="fl-e" viewBox="0 0 52 246"><path data-e="a" stroke-width="2.4" d="M0,59 C26,59 26,27 52,27"/><path data-e="b" stroke-width="1.6" d="M0,59 C26,59 26,91 52,91"/><path data-e="c" stroke-width="1.2" d="M0,123 C26,123 26,155 52,155"/><path data-e="d" class="is-live" stroke-width="2" d="M0,187 C26,187 26,219 52,219"/></svg>
+<div class="fl-col"><p class="fl-h">Triggers<span>4</span></p><div class="fl-ns">
+<div class="fl-n" data-n="invoices"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span class="fl-t"><b>invoices</b><small>model</small></span></div>
+<div class="fl-n" data-n="newsletters"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span class="fl-t"><b>newsletters</b><small>fast path: move</small></span></div>
+<div class="fl-n" data-n="digest"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span class="fl-t"><b>digest</b><small>model</small></span></div>
+<div class="fl-n" data-n="notes"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span class="fl-t"><b>delivery-notes</b><small>model</small></span></div>
+</div></div>
+<svg class="fl-e" viewBox="0 0 52 246"><path data-e="e" stroke-width="2.4" d="M0,27 C26,27 26,59 52,59"/><path data-e="f" stroke-width="1.6" d="M0,91 C26,91 26,123 52,123"/><path data-e="g" stroke-width="1.2" d="M0,155 C26,155 26,123 52,123"/><path data-e="h" class="is-live" stroke-width="2" d="M0,219 C26,219 26,187 52,187"/></svg>
+<div class="fl-col"><p class="fl-h">Agents<span>3</span></p><div class="fl-ns">
+<div class="fl-n" data-n="ii"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l7.9 4.6v9.2L12 21.2l-7.9-4.6V7.4z"/><path d="M12 8.5l3.5 2v4l-3.5 2-3.5-2v-4z"/></svg></span><span class="fl-t"><b>invoice-intake</b><small>default model</small></span></div>
+<div class="fl-n" data-n="nl"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l7.9 4.6v9.2L12 21.2l-7.9-4.6V7.4z"/><path d="M12 8.5l3.5 2v4l-3.5 2-3.5-2v-4z"/></svg></span><span class="fl-t"><b>newsletter</b><small>default model</small></span></div>
+<div class="fl-n is-busy" data-n="sn"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l7.9 4.6v9.2L12 21.2l-7.9-4.6V7.4z"/><path d="M12 8.5l3.5 2v4l-3.5 2-3.5-2v-4z"/></svg></span><span class="fl-t"><b>supplier-notes</b><small>default model</small></span></div>
+</div></div>
+<svg class="fl-e" viewBox="0 0 52 246"><path data-e="i" class="is-wait" stroke-width="1.6" d="M0,59 C26,59 26,59 52,59"/><path data-e="j" stroke-width="2.4" d="M0,59 C26,59 26,123 52,123"/><path data-e="l" stroke-width="1.6" d="M0,123 C26,123 26,59 52,59"/><path data-e="m" stroke-width="2" d="M0,187 C26,187 26,123 52,123"/><path data-e="n" stroke-width="1.4" d="M0,187 C26,187 26,187 52,187"/></svg>
+<div class="fl-col"><p class="fl-h">Tools &amp; building blocks<span>3</span></p><div class="fl-ns">
+<div class="fl-n" data-n="mail"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg></span><span class="fl-t"><b>mail</b><small>5 tools</small></span></div>
+<div class="fl-n" data-n="storage"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="fl-t"><b>storage</b><small>3 tools</small></span></div>
+<div class="fl-n" data-n="notify"><span class="fl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.1A8 8 0 1 1 21 12z"/></svg></span><span class="fl-t"><b>notify</b><small>2 tools</small></span></div>
+</div></div>
+</div>
+</div>
+<div class="ui-pane ui-runs">
+<div class="ui-ph"><b>Runs</b><span>today</span></div>
+<div class="rt">
+<div class="rt-h"><span>No. · agent</span><span>Subject</span><span>Status</span><span>Duration</span></div>
+<div class="rt-box"><div class="rt-b">
+<div class="rt-r" data-a="sn"><span class="rt-a"><b>#1043</b>supplier-notes</span><span class="rt-s">Delivery note 5521</span><span class="chip" data-st="run">running</span><span class="rt-d">–</span></div>
+<div class="rt-r" data-a="ii"><span class="rt-a"><b>#1042</b>invoice-intake</span><span class="rt-s">Invoice 2026-118</span><span class="chip" data-st="wait">waiting for approval</span><span class="rt-d">3.4 s</span></div>
+<div class="rt-r" data-a="nl"><span class="rt-a"><b>#1041</b>newsletter</span><span class="rt-s">Product news 48</span><span class="chip" data-st="done">done</span><span class="rt-d">1.2 s</span></div>
+<div class="rt-r" data-a="ii"><span class="rt-a"><b>#1040</b>invoice-intake</span><span class="rt-s">Invoice 2026-117</span><span class="chip" data-st="done">done</span><span class="rt-d">5.6 s</span></div>
+</div></div>
+</div>
+</div>
+<div class="ui-pane ui-wait">
+<div class="ui-ph"><b>Waiting for you</b><span class="ui-count">1</span></div>
+<div class="ap">
+<div class="ap-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b data-ap>#1042 · invoice-intake</b><span data-ap-s>Invoice 2026-118</span><small>mail.forward to accounting@example.com</small></span></div>
+<div class="ap-act"><span class="fake-btn deny">Deny</span><span class="fake-btn approve">Approve</span></div>
+</div>
+<p class="ap-none">No run waits for an approval.</p>
+<p class="ap-also">Or decide in the approval mail Ergando sends you.</p>
+</div>
+</div>
+<figcaption class="ui-cap">The web UI in miniature: the process from sources over triggers and agents to tools, the latest runs and an approval that waits for you. While a run works, dots move along its lines.</figcaption>
+</figure>
+<p class="qs-more"><a href="/docs/handbook/getting-started/#layout">How the web UI is laid out</a></p>
+</div>
+</section>
+
+<section class="section night dark" id="security">
+<div class="wrap">
+<p class="eyebrow">Security</p>
+<h2>Guardrails that are not optional.</h2>
+<p class="lead">Ergando assumes that a mail can lie and a model can be talked into things. So the limits live in code, not in the prompt.</p>
+<div class="guards">
+<div class="guard"><div class="guard-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><h3>Tool allowlist</h3></div><p>An agent uses only its own tools, a trigger only some of them.</p></div>
+<div class="guard"><div class="guard-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg><h3>Pinned recipients</h3></div><p>Mail goes only to the policy's addresses. A mail body cannot add one.</p></div>
+<div class="guard"><div class="guard-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><h3>Allowed folders</h3></div><p>Files land only below allowed folders, checked on the real path.</p></div>
+<div class="guard"><div class="guard-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H5v16h3M16 4h3v16h-3"/></svg><h3>Data stays data</h3></div><p>Mail text reaches the model as a marked data block with a random marker per run.</p></div>
+<div class="guard"><div class="guard-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg><h3>Only narrower</h3></div><p>A trigger, a thread or a skill can only take rights away, never add them.</p></div>
+<div class="guard"><div class="guard-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><h3>Egress proxy</h3></div><p>A sandbox reaches only listed hosts. Keys go into a request as it leaves.</p></div>
+<div class="guard"><div class="guard-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h3>Write-only vault</h3></div><p>Values are sealed with AES-256-GCM. They can be set, never read back.</p></div>
+<div class="guard"><div class="guard-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><h3>Checked senders</h3></div><p>SPF, DKIM and DMARC decide whether a mail may start a run.</p></div>
+<div class="guard"><div class="guard-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg><h3>Full audit</h3></div><p>Who did what, when, with which version of the agent, at what cost.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section plain" id="architecture">
+<div class="wrap">
+<p class="eyebrow">Architecture</p>
+<h2>Two containers, one repository.</h2>
+<div class="arch-notes">
+<p><strong>The core</strong> holds the API, the MCP server, the web UI, the engine, the vault, the egress proxy and MongoDB.</p>
+<p><strong>The sandbox runner</strong> runs under Sysbox with an inner Docker: a sandbox per agent, no secrets, no database.</p>
+<p><strong>Three modes:</strong> split by default, single for small installations, dev against the Docker on your laptop.</p>
+<p><strong>Runs anywhere</strong> with Docker Compose on Linux.</p>
+</div>
+<figure class="figure-panel">
+<img class="only-light" src="/assets/img/ergando-architecture.svg" width="1400" height="1614" alt="Ergando's architecture: a core container with REST API, MCP server, web UI, a runtime per tenant, vault, runner pool, egress proxy and MongoDB, and a sandbox runner container under Sysbox with a sandbox per agent; inputs on the left, outputs and model providers on the right; below, several core processes on one database and a runner on another host">
+<img class="only-dark" src="/assets/img/ergando-architecture-dark.svg" width="1400" height="1614" alt="Ergando's architecture: a core container with REST API, MCP server, web UI, a runtime per tenant, vault, runner pool, egress proxy and MongoDB, and a sandbox runner container under Sysbox with a sandbox per agent; inputs on the left, outputs and model providers on the right; below, several core processes on one database and a runner on another host">
+</figure>
+</div>
+</section>
+
+<section class="section" id="cloud">
+<div class="wrap">
+<p class="eyebrow">Two ways to run it</p>
+<h2>Run it yourself, or let us run it.</h2>
+<div class="ways">
+<div class="way">
+<div class="way-head"><div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div><h3>Ergando</h3><span class="tag">Self-hosted</span></div>
+<p>Your server, your mailboxes, your keys, your models. Nothing leaves your infrastructure unless an agent is allowed to send it. Fair Source under the Functional Source License (FSL-1.1-ALv2): use it for anything except a competing commercial offering; each version also becomes Apache 2.0 two years after its release. <a href="/license/">License in practice</a></p>
+<a class="arrow-link" href="#start">Quick start<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</div>
+<div class="way">
+<div class="way-head"><div class="tile signal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z"/></svg></div><h3>Ergando Cloud</h3><span class="tag planned">Planned</span></div>
+<p>The same core, operated by Jungherz GmbH in data centers in Germany, for teams who want agents without running servers. With a data processing agreement and models served from the EU.</p>
+<p class="soon">ergando.cloud</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="section plain" id="start">
+<div class="wrap">
+<p class="eyebrow">Quick start</p>
+<h2>Running on your laptop in five minutes.</h2>
+<p class="lead">With a demo mailbox and demo agents. Without a model key, a demo heuristic stands in for the model, so you can try the whole flow offline.</p>
+<ol class="qs">
+<li><span class="num">1</span><div class="qs-body"><h3>Start Ergando</h3>
+<pre class="code"><code>export API_TOKEN="$(openssl rand -base64 32)"; echo "$API_TOKEN"
+docker run -d --name ergando -e API_TOKEN -p 127.0.0.1:8787:8787 \
+  -v ergando-db:/data/db -v ergando-files:/data/files \
+  ghcr.io/jungherz/ergando</code></pre></div></li>
+<li><span class="num">2</span><div class="qs-body"><h3>Open the web UI</h3>
+<p>Go to <code class="inline">http://localhost:8787/ui/</code> and sign in with the token the first line printed.</p></div></li>
+<li><span class="num">3</span><div class="qs-body"><h3>Connect your assistant</h3>
+<p>Claude Code in one line; for claude.ai, ChatGPT, Notion or Open WebUI see <a href="#mcp">the steps above</a>.</p>
+<pre class="code"><code>claude mcp add --transport http ergando http://localhost:8787/mcp \
+  --header "Authorization: Bearer $API_TOKEN"</code></pre></div></li>
+</ol>
+<p class="qs-more">On a server, Docker Compose starts the core and the sandbox runner side by side, and agents get their sandboxes. <a href="/docs/operations/">Read the operations guide</a></p>
+<p class="qs-more">Working on Ergando itself? Clone the repository and run it with npm and a local MongoDB. <a href="/docs/operations/#starting-the-daemon">Developing Ergando</a></p>
+</div>
+</section>
+
+<section class="section docs-teaser" id="docs">
+<div class="wrap">
+<p class="eyebrow">Read more</p>
+<h2>Handbook, docs and reference.</h2>
+<p class="teaser-lead">Built from the repository on every release, in English and German, and each page also as Markdown for your assistant.</p>
+<div class="doc-cards">
+<a class="doc-card" href="/docs/handbook/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg><div class="dc-title">Handbook</div><div class="dc-text"><span data-fill="chapters">14</span> chapters in English and German, also as MCP resources</div><div class="dc-path">/docs/handbook/</div></a>
+<a class="doc-card" href="/docs/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><div class="dc-title">Docs</div><div class="dc-text">Architecture, runtime, security and operations</div><div class="dc-path">/docs/</div></a>
+<a class="doc-card" href="/docs/api/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg><div class="dc-title">API reference</div><div class="dc-text">Every operation, generated from the catalog</div><div class="dc-path">/docs/api/</div></a>
+<a class="doc-card" href="/docs/changelog/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><div class="dc-title">Changelog</div><div class="dc-text">What changed in every version</div><div class="dc-path">/docs/changelog/</div></a>
+<a class="doc-card" href="/docs/skill/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><div class="dc-title">Skill for assistants</div><div class="dc-text">SKILL.md teaches Claude and other assistants to operate Ergando safely</div><div class="dc-path">/docs/skill/</div></a>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="site-foot dark">
+<div class="foot-main">
+<div class="foot-brand">
+<a class="brand" href="#top" aria-label="Ergando, to the top"><svg width="32" height="32" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="22" fill="#1A3D4E"/><polygon points="32.41,19 45.83,26.75 45.83,42.25 32.41,50 18.99,42.25 18.99,26.75" fill="#FFFFFF"/><polygon points="63.59,19 77.01,26.75 77.01,42.25 63.59,50 50.17,42.25 50.17,26.75" fill="#F5A623"/><polygon points="48,46 61.42,53.75 61.42,69.25 48,77 34.58,69.25 34.58,53.75" fill="#FFFFFF"/></svg><span class="wordmark">ergando</span></a>
+<p>From Greek ergon, work, and the Spanish -ando: at work right now, just like its agents. Made by Jungherz GmbH in Germany.</p>
+</div>
+<nav class="foot-col" aria-labelledby="f-product"><h2 id="f-product">Product</h2><a href="#how">How it works</a><a href="#security">Security</a><a href="#architecture">Architecture</a><a href="https://github.com/JUNGHERZ/ergando">GitHub</a></nav>
+<nav class="foot-col" aria-labelledby="f-docs"><h2 id="f-docs">Docs</h2><a href="/docs/handbook/">Handbook</a><a href="/docs/">Docs</a><a href="/docs/api/">API reference</a><a href="/llms.txt">llms.txt</a></nav>
+<nav class="foot-col" aria-labelledby="f-legal"><h2 id="f-legal">Legal</h2><a href="/imprint/">Imprint</a><a href="/privacy/">Privacy</a><a href="/license/">License</a><a href="/de/" hreflang="de" lang="de">Deutsch</a></nav>
+</div>
+<div class="foot-bottom">© 2026 Jungherz GmbH · This site sets no cookies and tracks nobody.</div>
+</footer>
+</body>
+</html>

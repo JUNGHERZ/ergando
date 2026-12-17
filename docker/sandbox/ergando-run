@@ -1,0 +1,22 @@
+#!/bin/sh
+# ergando-run PIDFILE COMMAND [ARGS...]
+#
+# Runs COMMAND as the leader of a process group of its own and writes the
+# group's id to PIDFILE before COMMAND starts. Ergando ends a command that runs
+# too long or is cancelled with `kill -s KILL -- -<group>`, which takes
+# everything the command started with it. This wrapper stays outside the group,
+# waits for COMMAND, removes PIDFILE and passes on the exit status (128 + n
+# after signal n). Its stdin goes to COMMAND through fd 3: a shell gives a
+# command in the background /dev/null as stdin before its own redirections.
+# Every program it calls has its absolute path: a PATH can lead into the
+# agent's home, where a planted setsid or sh would run instead.
+set -u
+pidfile="$1"
+shift
+exec 3<&0
+/usr/bin/setsid /bin/sh -c 'echo "$$" > "$0" && exec "$@"' "$pidfile" "$@" <&3 3<&- &
+exec 3<&-
+wait "$!"
+code=$?
+/bin/rm -f "$pidfile"
+exit "$code"

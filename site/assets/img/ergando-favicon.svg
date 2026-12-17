@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 96 96">
+  <title>ergando</title>
+  <rect width="96" height="96" rx="22" fill="#0E2530"/>
+  <polygon points="32.41,18 46.7,26.25 46.7,42.75 32.41,51 18.12,42.75 18.12,26.25" fill="#FFFFFF"/>
+  <polygon points="63.59,18 77.88,26.25 77.88,42.75 63.59,51 49.3,42.75 49.3,26.25" fill="#F5A623"/>
+  <polygon points="48,45 62.29,53.25 62.29,69.75 48,78 33.71,69.75 33.71,53.25" fill="#FFFFFF"/>
+</svg>

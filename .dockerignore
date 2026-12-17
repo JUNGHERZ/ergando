@@ -1,0 +1,22 @@
+node_modules
+dist
+ui/dist
+_site
+site
+data
+# The READMEs' screenshots: the image serves docs/ for the handbook, not these
+docs/assets/screenshots
+.git
+.gitignore
+.claude
+.playwright-cli
+.env
+.env.*
+!.env.example
+*.log
+*.bundle
+.DS_Store
+.idea
+.vscode
+# Real sources (mailboxes, hooks) with credentials stay out
+sources

@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to Ergando are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] – 2026-12-17
+
+The first public release. Ergando is a self-hosted platform for AI agents: they work on mail, webhooks, schedules, Notion pages and runs started by hand, each in a sandbox of its own, and everything is operated over MCP, REST, a remote CLI and a web UI.
+
+### Added
+
+- **Agents as data:** versioned documents in MongoDB, made in the web UI, over REST and MCP or with the remote CLI; sources, model providers and runners are data as well. An agent brings its instruction, model, tools, policy and budget; each trigger names a source, what it matches and its task, and may only narrow what its agent allows. Every change is a version to go back to, and a dry run shows what an agent would do before it is switched on.
+- **Two rails:** deterministic fast paths without a model, and the agent rail with Claude through the official Anthropic SDK, directly or through a router, and OpenAI-compatible providers; prompt caching, effort levels, and runs without hurry as batches at half the price where the provider offers them.
+- **Inputs:** IMAP mailboxes with IDLE, Ergando's own SMTP receiver and Mailverse's mail-to-API with sender authentication (SPF, DKIM, DMARC), webhooks, schedules, Notion databases and runs started by hand with files.
+- **A sandbox per agent:** a terminal and files in a container under Sysbox, in a runner that knows none of the core's secrets, on the same host or on others. The network is off, public or an allowlist through the egress proxy, which puts keys from the vault into requests that the sandbox only knows as placeholders.
+- **Runs that hold:** every step is an event in one transaction with the run's lease, effects happen once (a send that may have gone out is escalated, never repeated), and a run picks up after a crash where it stopped. Runs can be cancelled, sent messages, and put to sleep until a timer, a watcher or a signal wakes them; an agent can schedule itself.
+- **Humans in the loop:** approvals before chosen tools, in the web UI or by mail, with input for the agent; questions to people; escalations with an inbox of their own.
+- **Agents working together:** threads within a run that never get more rights than their coordinator, and shared memory stores with versions, rollback, redaction and retention.
+- **Vault:** credentials sealed under a master key and write-only; OAuth sign-ins at external MCP servers, renewed by the core.
+- **MCP both ways:** Ergando is an MCP server for Claude Code, claude.ai, ChatGPT, Notion, Open WebUI and other agents, with OAuth 2.1, and an MCP client whose agents use the tools of external servers once a person has pinned them.
+- **Live and on record:** every run with its steps, approvals, tokens and cost, live in the web UI and in the terminal; a process graph, a calendar of planned runs, exports, figures and signed outgoing webhooks.
+- **Web UI, assistant and CLI:** a web UI in English and German, light and dark, installable as an app, with an assistant that builds and checks agents with you; a remote CLI for every operation; a handbook in both languages, also over MCP; a `SKILL.md` that teaches assistants to operate Ergando.
+- **Tenants and groups:** one installation serves several companies, each with its own data, vault key, tokens, addresses and limits; within a company, groups keep agents, sources, MCP servers, vaults and memory apart, and a token limited to groups sees only theirs.
+- **Operations:** Docker images for amd64 and arm64, from a single container to core and runner apart; several core processes on one database share the work; runners on further hosts are data, chosen per agent by load or attributes.
+
+### Security
+
+- Tool and path allowlists per agent and trigger, pinned recipients, mail contents kept apart from instructions as data blocks, every item worked once, locked work that never reaches a model, keys a sandbox never sees, and every action on record. See the README and `SECURITY.md`.

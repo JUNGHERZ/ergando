@@ -1,0 +1,6 @@
+# The fake mailbox in the file system that the demo mails are seeded into.
+# The German demo has it as demo-postfach (demo/de/).
+name: demo-inbox
+kind: fake
+params:
+  folder: INBOX

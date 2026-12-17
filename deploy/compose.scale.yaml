@@ -1,0 +1,134 @@
+# Ergando with several core processes on one host.
+#
+#   mongo   MongoDB as a service of its own: a replica set rs0 with one member,
+#           set up by its health check on the first start. Only the cores reach
+#           it, over the internal network; no port is published.
+#   core    The Ergando container (docker/Dockerfile, target runtime), as many
+#           replicas as CORE_REPLICAS (default 2). With MONGO_URI on the mongo
+#           service the entrypoint starts no mongod of its own. The replicas
+#           share the work: each source is collected and watched by one of them
+#           at a time, a run is worked by one, limits and budgets hold over all
+#           of them, and the live view shows what any of them does. They share
+#           the files volume (DATA_DIR: uploads, the storage area, artifacts).
+#   runner  The sandboxes, as in compose.split.yaml.
+#
+# The project directory is this folder and the build context is the repo
+# root. A reverse proxy in front (Traefik, for example) routes HTTP to the
+# service core and balances over its replicas. The .env is used for ${…}
+# interpolation only.
+#
+# Not yet with several cores (docs/OPERATIONS.md, "Several core processes"):
+# the network allowlist of sandboxes. The egress proxy of a run lives in the
+# core that works it, and the runner's relay knows one upstream only, so
+# SANDBOX_EGRESS_UPSTREAM stays empty here: a sandbox that asks for the
+# allowlist is refused before it is made (fail closed), none and public work
+# as before.
+# compose.split.yaml stays the production setup with one core and its
+# built-in MongoDB.
+services:
+  mongo:
+    image: mongo:${MONGO_IMAGE_TAG:-8.0}
+    restart: unless-stopped
+    stop_grace_period: 15s
+    # As the built-in one (docker/entrypoint.sh): replica set rs0, transactions end after 10 s; reachable in the
+    # internal network only
+    command: ["--replSet", "rs0", "--bind_ip_all", "--setParameter", "transactionLifetimeLimitSeconds=10", "--quiet"]
+    healthcheck:
+      # Healthy once rs0 is set up; the first check sets it up, with the address the cores know it by
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 10s
+    volumes:
+      - db:/data/db
+
+  core:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    deploy:
+      replicas: ${CORE_REPLICAS:-2}
+    # Docker's stop deadline and the entrypoint's budget must match.
+    stop_grace_period: 15s
+    environment:
+      STOP_GRACE_SECONDS: "15"
+      # The database as a service of its own: no mongod in the core
+      MONGO_URI: mongodb://mongo:27017/ergando?replicaSet=rs0
+      MODE: ${MODE:-fake}
+      # Optional: the demo's language in fake mode, en (default) or de
+      ERGANDO_DEMO_LANG: ${ERGANDO_DEMO_LANG:-}
+      API_TOKEN: ${API_TOKEN:?API_TOKEN must be set in the .env}
+      # Optional: the token that manages tenants; empty: only the default tenant
+      ERGANDO_ADMIN_TOKEN: ${ERGANDO_ADMIN_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ERGANDO_PUBLIC_URL: ${ERGANDO_PUBLIC_URL:-}
+      ERGANDO_TRUST_PROXY: ${ERGANDO_TRUST_PROXY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_TLS: ${SMTP_TLS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      ESCALATION_NOTIFY_TO: ${ESCALATION_NOTIFY_TO:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      REQUESTY_API_KEY: ${REQUESTY_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_EFFORT: ${LLM_EFFORT:-}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-}
+      ERGANDO_ASSISTANT: ${ERGANDO_ASSISTANT:-}
+      # The same key in every replica: what one seals, the others open
+      ERGANDO_MASTER_KEY: ${ERGANDO_MASTER_KEY:-}
+      TRIGGER_WEBHOOK_ENABLED: ${TRIGGER_WEBHOOK_ENABLED:-}
+      WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:-}
+      POLL_INTERVAL_MS: ${POLL_INTERVAL_MS:-}
+      # Over all replicas together, like an agent's max_parallel and its daily budget
+      ERGANDO_MAX_PARALLEL: ${ERGANDO_MAX_PARALLEL:-}
+      INBOX_RETENTION_DAYS: ${INBOX_RETENTION_DAYS:-}
+      MAX_EMAILS_PER_RUN: ${MAX_EMAILS_PER_RUN:-}
+      ERGANDO_INBOUND_MAX_SIZE: ${ERGANDO_INBOUND_MAX_SIZE:-}
+      ERGANDO_MCP_CIMD: ${ERGANDO_MCP_CIMD:-}
+      ERGANDO_MODE: split
+      RUNNER_URL: http://runner:8788
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?RUNNER_TOKEN must be set in the .env}
+      SANDBOX_MAX_CPUS: ${SANDBOX_MAX_CPUS:-2}
+      SANDBOX_MAX_MEMORY: ${SANDBOX_MAX_MEMORY:-4g}
+      # Optional: how a new sandbox chooses among further runners (runners.create): least_loaded (empty), first_fit
+      # or round_robin
+      ERGANDO_RUNNER_STRATEGY: ${ERGANDO_RUNNER_STRATEGY:-}
+    volumes:
+      # One files volume for all replicas: a file one of them took is there for the run another one works
+      - files:/data/files
+
+  runner:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runner
+    runtime: sysbox-runc
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      STOP_GRACE_SECONDS: "30"
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?RUNNER_TOKEN must be set in the .env}
+      SANDBOX_BLOCK_CIDRS: ${SANDBOX_BLOCK_CIDRS:-}
+      SANDBOX_DISK_FLOOR: ${SANDBOX_DISK_FLOOR:-10%}
+      # No relay to an egress proxy: with several cores the allowlist is not available yet (see above)
+    volumes:
+      - runner-docker:/var/lib/docker
+
+volumes:
+  db:
+  files:
+  runner-docker:

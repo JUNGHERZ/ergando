@@ -1,0 +1,3058 @@
+/* Ergando · the frame of the web UI over GlassKit 1.44.
+   Controls come from GlassKit; here are the accent recipe, the layout of the
+   frame and the few classes of the views. Colours only through --gl-* tokens,
+   so light, dark and opaque surfaces all hold. */
+
+/* ---------- Accent: GlassKit's orange with the AA recipe (GlassKit SKILL.md section 2) ---------- */
+:root,
+[data-theme="dark"] {
+  --gl-color-primary-fill: color-mix(in srgb, var(--gl-color-primary) 65%, #000);
+}
+[data-theme="light"] {
+  --gl-color-primary-fill: color-mix(in srgb, var(--gl-color-primary) 75%, #000);
+  --gl-color-primary-text: var(--gl-color-primary-on-surface);
+}
+:root {
+  --gl-btn-primary-bg: linear-gradient(135deg, var(--gl-color-primary-fill), color-mix(in srgb, var(--gl-color-primary-dark) 80%, #000));
+}
+
+/* ---------- Page: no margin of the browser's, the glass background reaches every edge ---------- */
+html,
+body {
+  margin: 0;
+}
+html {
+  /* What a bounce at the window's edge shows */
+  background: var(--gl-color-bg-mid);
+}
+
+/* ---------- Frame (16px around, rail 112px, 16px beside it) ---------- */
+/*
+ * No zoom in the app: the viewport says maximum-scale=1 and user-scalable=no (so iOS
+ * no longer zooms into a field with text under 16px, which left the page enlarged after signing in), a double tap
+ * does not zoom here, and no-zoom.ts stops the two-finger zoom that iOS allows anyway. The system's own zoom of the
+ * accessibility settings still works.
+ */
+html {
+  touch-action: manipulation;
+}
+ah-app {
+  display: block;
+}
+.e-rail {
+  --gl-tab-bar-rail-width: 112px;
+  --gl-tab-bar-label-size: 12px;
+}
+/*
+ * The floating bar below 1100px: GlassKit's dock (1.44.2) centres it clear of the safe areas at the sides and lets it
+ * sink into a bottom safe area (20px upright, 10px lying), never closer than 16px to the edge; the smaller step beside
+ * each item lets the five places fit a phone of 360px
+ */
+.e-tabbar {
+  --gl-tab-bar-item-padding-x: var(--gl-space-xs);
+}
+.e-mark {
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin: 6px auto 4px;
+}
+.e-rail-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+.e-main {
+  --e-main-max: 1296px;
+  /* Cards: 16px by 18px inside, corners of 20px */
+  --gl-radius-card: 20px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  max-width: var(--e-main-max);
+  /* 16px of room, more where the device has a notch or rounded corners (installed app, landscape) */
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
+}
+/*
+ * The docked rail: its width plus 16px on each side (GlassKit SKILL.md 3.3). On a
+ * wide window the content stays in the middle of the space beside the rail, with
+ * as much room from the rail's edge (128px) to the content
+ * as from the content to the window's edge. The content is the box without its
+ * right padding (16px); below about 1420px it starts at 144px. The column is as
+ * high as the window, so the panes below the head reach its bottom.
+ */
+.e-main--rail {
+  min-height: 100vh;
+  margin-inline-start: max(144px, calc((100% + 128px - var(--e-main-max) + 16px) / 2));
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 16px 0;
+}
+.e-main glk-card::part(card) {
+  padding: 16px 18px;
+}
+/* Title and what it counts on one line, the place's tabs and actions to the right */
+.e-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  flex: none;
+}
+.e-head-text {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.e-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+}
+.e-sub {
+  min-width: 0;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--gl-color-text-muted);
+}
+.e-head-tabs {
+  flex: none;
+}
+@media (max-width: 760px) {
+  .e-head {
+    flex-wrap: wrap;
+  }
+  .e-head-tabs {
+    order: 5;
+    flex-basis: 100%;
+  }
+}
+.e-grow {
+  flex: 1 1 0;
+}
+.e-head-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.e-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--gl-color-text-muted);
+}
+.e-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--gl-color-text-muted);
+}
+.e-dot--on {
+  background: var(--gl-color-success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gl-color-success) 22%, transparent);
+  animation: e-pulse 2s ease-in-out infinite;
+}
+@keyframes e-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .e-dot--on { animation: none; }
+}
+.e-tabs {
+  align-self: flex-start;
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .e-wide-only { display: none; }
+}
+/* The tooltip of a button whose words show only where there is room (tip.ts, narrowTip): it names the button where
+   only the icon is left, and does not repeat the words where they show — wider than a phone, outside a table laid
+   out as cards */
+@media (min-width: 641px) {
+  .e-tip-narrow:not(.glass-table--list *)::part(tooltip) {
+    display: none;
+  }
+}
+
+/* ---------- Login: the logo in the middle ---------- */
+.e-login {
+  box-sizing: border-box;
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 12vh max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left));
+}
+.e-login-logo {
+  display: block;
+  height: 64px;
+  width: auto;
+  margin: 0 auto 28px;
+}
+[data-theme="light"] .e-logo-dark,
+[data-theme="dark"] .e-logo-light {
+  display: none;
+}
+.e-login-title {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+}
+/* A calm line under a title: waiting for the server, the steps to install */
+.e-login-note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--gl-color-text-muted);
+}
+.e-login-error {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--gl-color-error-on-surface, var(--gl-color-error));
+}
+.e-login-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Views (the old views, now on tokens) ---------- */
+.ah-muted {
+  color: var(--gl-color-text-muted);
+  font-size: 13px;
+}
+.ah-note {
+  margin: 12px 0 0;
+}
+.ah-gap-top {
+  margin-top: 12px;
+}
+.ah-rowflex {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ah-between {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.ah-wrap {
+  flex-wrap: wrap;
+}
+.ah-statgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+}
+@media (max-width: 640px) {
+  .ah-statgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ah-statnum {
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+}
+.ah-statlbl {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--gl-color-text-muted);
+}
+.ah-cols {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 14px;
+}
+.ah-cols--even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 820px) {
+  .ah-cols,
+  .ah-cols--even {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ah-cols > *,
+.ah-statgrid > * {
+  min-width: 0;
+}
+.ah-editor {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  min-height: 280px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--gl-border-subtle);
+  background: var(--gl-surface-1);
+  color: var(--gl-color-text);
+  font: 12.5px/1.7 var(--gl-font-family-mono, ui-monospace, monospace);
+  white-space: pre-wrap;
+}
+.ah-livelog {
+  max-height: 420px;
+  overflow-y: auto;
+  font: 12px/1.65 var(--gl-font-family-mono, ui-monospace, monospace);
+}
+.ah-liveline {
+  display: grid;
+  grid-template-columns: 62px 128px minmax(0, 1fr);
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--gl-border-subtle);
+}
+.ah-livets {
+  color: var(--gl-color-text-muted);
+}
+.ah-livekind {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ah-livekind--ok {
+  color: var(--gl-color-success-on-surface, var(--gl-color-success));
+}
+.ah-livekind--error {
+  color: var(--gl-color-error-on-surface, var(--gl-color-error));
+}
+.ah-livekind--escalated {
+  color: var(--gl-color-warning-on-surface, var(--gl-color-warning));
+}
+
+/* ---------- Agents: filter bar, table cells, tiles ---------- */
+.e-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+/* One element per cell: as a card, GlassKit lays the children of a cell side by side */
+.e-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.e-cell-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--gl-color-text-muted);
+}
+.e-mono {
+  font-family: var(--gl-font-family-mono, ui-monospace, monospace);
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+/* A button's words where the table is a table; as cards (narrow), only its icon (and its name for assistive technology) */
+.glass-table--list .e-wide-only {
+  display: none;
+}
+/* The actions at the end of a table row, side by side */
+.e-row-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  justify-content: flex-end;
+  align-items: center;
+}
+/* A long name of an entry wraps (names have up to 63 characters): in one line it pushed "Used in" under the sticky
+   buttons at the end of the row */
+.e-wrap-name {
+  display: inline-block;
+  max-width: 16rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* ...but a short one keeps its line: an environment_variable's hosts widen the column "Kind" (0.7.3), and the table
+   took that width from the names, "github-token" broke at its hyphen */
+.glass-table:not(.glass-table--list) .e-wrap-name {
+  min-width: 9rem;
+}
+/* An environment_variable's kind in a card (the vault on a phone, 0.7.3): its lines at the end, as every value, over
+   the card's whole width; the row's buttons stay beside the name alone */
+.glass-table--list td > .e-kind-cell {
+  align-items: flex-end;
+  text-align: right;
+}
+/* An mcp_oauth entry: how its login stands, and why it takes no value here */
+.e-oauth-state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.e-kind-cell > .e-cell-sub:last-child {
+  max-width: 44ch;
+}
+.glass-table--list tr:has(> td > .e-kind-cell) > td:nth-child(2):not(.glass-table__actions) {
+  grid-column: 1 / -1;
+}
+.glass-table--list tr:has(> td > .e-kind-cell) > .glass-table__actions {
+  grid-row: 1;
+}
+/* In a card a long name wraps instead of running under the row's buttons (the vault on a phone) */
+.glass-table--list td .e-mono {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* The cache hit rate per agent on the overview: name, meter, figure in one row */
+.e-cache-row {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) 3.2rem;
+  align-items: center;
+  gap: 12px;
+}
+.e-cache-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.e-cache-pct {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.e-kpi-meter {
+  margin-top: 8px;
+}
+/* The twelve weeks of an agent's runs in the list: small, as wide as the column wants */
+.e-weeks {
+  width: 112px;
+  height: 28px;
+}
+/* The live stream broke off: the line under the head of the runs */
+.e-stream-down {
+  margin-bottom: 12px;
+}
+/* Why an agent does not run, above its tabs */
+.e-pane-notice {
+  margin-bottom: 12px;
+}
+/* "Latest runs" with its button, below the figures of the day */
+.e-today-head {
+  margin-top: 8px;
+}
+/* A name that leads its row (an entry of the vault) */
+.e-cell-strong {
+  font-weight: 650;
+}
+/* Words inside a pane's list body, which has no padding of its own */
+.e-pad {
+  display: block;
+  padding: 12px 16px;
+}
+/* A longer value (what a watcher saw last) breaks within the sheet, its own line breaks kept */
+.e-mono--wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Values as badges (views.ts, chips(): an agent's tools, recipients, folders; blocks.ts: a bundle's allowed tools):
+   one longer than its column breaks inside its pill instead of running past the card, as an address in the policy
+   did on a phone (0.8.5) */
+.e-values > glk-badge {
+  max-width: 100%;
+}
+.e-values .e-mono {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.e-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 140px;
+}
+.e-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+.e-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.e-tile-name {
+  font-size: 16px;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+}
+.e-tile-text {
+  min-height: 2.8em;
+}
+
+/* ---------- One agent ---------- */
+.e-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.e-link {
+  all: unset;
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+  border-radius: 6px;
+}
+.e-link:hover {
+  color: var(--gl-color-primary-text);
+  text-decoration: underline;
+}
+.e-link:focus-visible {
+  outline: 2px solid var(--gl-focus-ring, var(--gl-color-primary));
+  outline-offset: 2px;
+}
+.e-detail-name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+}
+.e-block-title {
+  display: block;
+  margin-top: 14px;
+}
+.e-prose {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.e-kv {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: 8px 14px;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.e-kv dt {
+  color: var(--gl-color-text-muted);
+}
+.e-kv dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.e-diff {
+  font: 12.5px/1.6 var(--gl-font-family-mono, ui-monospace, monospace);
+  border: 1px solid var(--gl-border-subtle);
+  border-radius: 12px;
+  overflow: auto;
+  max-height: 60vh;
+}
+.e-diff div {
+  padding: 0 12px;
+  white-space: pre-wrap;
+}
+.e-diff .m {
+  background: color-mix(in srgb, var(--gl-color-error) 16%, transparent);
+}
+.e-diff .e-diff-gap {
+  color: var(--gl-color-text-muted);
+  text-align: center;
+}
+.e-diff .p {
+  background: color-mix(in srgb, var(--gl-color-success) 16%, transparent);
+}
+/* An agent's versions: the list 380 px wide beside the comparison, whose head holds the choice and the button */
+.ah-cols.e-ver {
+  grid-template-columns: 380px minmax(0, 1fr);
+  align-items: start;
+}
+/* One row: the current version shortens (down to its second choice cut to "v7 ·"), so the button
+   keeps its place at the end; only a narrow pane wraps it below the choice */
+.e-ver-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  flex-wrap: nowrap;
+}
+.e-ver-pick {
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+}
+.e-ver-pick > :not(glk-badge),
+.e-ver-head > glk-button {
+  flex: none;
+}
+.e-ver-pick glk-select {
+  width: 84px;
+}
+.e-ver-pick glk-badge {
+  display: block;
+  min-width: 0;
+}
+.e-ver-pick glk-badge::part(badge) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container (max-width: 920px) {
+  .e-ver-head,
+  .e-ver-pick {
+    flex-wrap: wrap;
+  }
+}
+@container (max-width: 820px) {
+  .ah-cols.e-ver {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* GlassKit draws icons on primary buttons filled (stroke-width 0); the line
+   icons of this UI (fill="none") keep their strokes there */
+glk-button[variant="primary"] svg[fill="none"] {
+  fill: none;
+  stroke-width: 2px;
+}
+
+/* ---------- Agent form: sections, fields, check ---------- */
+.e-form-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+/* The form: its sections beside it, the check after it; both stay in view while the form scrolls */
+.e-panes--form > .e-pane--side {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  height: calc(100vh - 90px);
+}
+.e-panes--form > .e-pane--main > .e-pane-body {
+  gap: 24px;
+}
+/* Section names in the nav wrap instead of being cut ("Modell und Denkstufe") */
+.e-pane--side glk-list-item::part(title) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+/* An agent's latest runs: a long subject stays on one line and ends in "…" beside its status, where the
+   rule above broke it word by word (since 0.11.7); the whole subject is in the run */
+.e-pane--side .e-today-runs glk-list-item::part(title) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.e-form-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.e-fsec {
+  scroll-margin-top: 16px;
+}
+.e-fsec::part(body),
+.e-fsec > .glass-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.e-fsec h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+}
+.e-fsec > * + * {
+  margin-top: 14px;
+}
+.e-fsec > .ah-between {
+  margin-bottom: 0;
+}
+.e-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.e-grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.e-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+/* The name over a group without a text field of its own (segments, a choice, boxes to tick): as GlassKit names a
+   field (.glass-label), so it looks like the names over the fields beside it */
+.e-label {
+  font-size: var(--gl-font-size-sm);
+  font-weight: var(--gl-font-weight-medium);
+  color: var(--gl-icon-strong);
+  padding-inline-start: var(--gl-space-2xs);
+}
+/* A field of boxes to tick as one group (the groups of a new token): a fieldset without its frame */
+.e-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.e-fieldset > legend {
+  padding-block-end: 6px;
+}
+.e-hint {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--gl-color-text-muted);
+}
+.e-hint--error {
+  color: var(--gl-color-error-on-surface, var(--gl-color-error));
+}
+.e-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+/* Narrower than three columns the form keeps its check beside it; its sections go (the rule needs two classes:
+   the panes' own three columns come later in this file and would win, as they did before 3.7) */
+@media (max-width: 1240px) {
+  .e-panes.e-panes--form {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .e-panes--form > .e-pane--side:first-child {
+    display: none;
+  }
+  .e-panes--form > .e-pane--main,
+  .e-panes--form > :nth-child(3) {
+    grid-column: auto;
+  }
+}
+@media (max-width: 900px) {
+  .e-panes.e-panes--form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .e-panes--form > .e-pane--side {
+    position: static;
+    height: auto;
+  }
+  .e-grid2,
+  .e-grid3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Trigger cards: sentences, editor on the right ---------- */
+.e-trig-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 16px;
+  align-items: start;
+}
+.e-trig-editor {
+  position: sticky;
+  top: 16px;
+  min-width: 0;
+}
+/* The cards are the rows of a sortable glk-list with cards: GlassKit draws the glass, the ring of
+   the one in the editor and the drag; icon, toggle and menu stand at the first line. The row's
+   own title only names the card for the announcements of a move; the sentence below says it. */
+.e-rules {
+  --gl-list-card-gap: 12px;
+}
+.e-rule::part(item) {
+  align-items: flex-start;
+}
+.e-rule::part(title) {
+  display: none;
+}
+.e-rule::part(extra) {
+  margin-top: 0;
+}
+.e-rule-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+/* A trigger being added: a place in the list until it is saved */
+.e-rule-new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 12px 14px;
+  border-radius: var(--gl-radius-btn, 16px);
+  border: 1px dashed var(--gl-color-primary);
+  background: var(--gl-surface-1);
+}
+.e-rule-icon {
+  display: inline-flex;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--gl-surface-2, var(--gl-surface-1));
+  color: var(--gl-color-text-muted);
+}
+.e-rule-icon svg {
+  width: 16px;
+  height: 16px;
+}
+/* A schedule's month under the cards: rows at least 58px high */
+.e-trig-month {
+  --gl-month-row-min: 58px;
+}
+/* What the month shows beside its runs (agent-triggers.ts, monthNotes): GlassKit's pill, but no button — nothing
+   opens from it; a run the schedule will still start has a dashed edge, more than its colour */
+.e-month-note,
+.e-month-note:hover {
+  cursor: default;
+  background: linear-gradient(color-mix(in srgb, var(--gl-month-item-tone, var(--gl-color-text-muted)) 13%, transparent) 0 0);
+}
+.e-month-note--planned {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--gl-month-item-tone, var(--gl-color-text-muted)) 60%, transparent);
+}
+.e-rule-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.e-sent {
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--gl-color-text);
+}
+.e-tok {
+  display: inline;
+  padding: 1px 8px;
+  margin: 0 2px;
+  border-radius: 999px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: color-mix(in srgb, var(--gl-color-primary) 14%, transparent);
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.e-end {
+  justify-content: flex-end;
+}
+@media (max-width: 1100px) {
+  .e-trig-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .e-trig-editor {
+    position: static;
+  }
+}
+.e-trig-editor .e-stack-sm {
+  gap: 12px;
+}
+
+/* ---------- Self-scheduled runs: the schedules an agent set itself, under the trigger cards ---------- */
+.e-self-sec {
+  gap: 10px;
+  margin-top: 6px;
+}
+.e-self-sec > .e-rules {
+  margin-top: 4px;
+}
+.e-self .e-hint {
+  overflow-wrap: anywhere;
+}
+/* The run that made it: a text button in the line of facts, not a line of its own */
+.e-self .e-hint > .e-more {
+  display: inline;
+  min-height: 0;
+  font-size: inherit;
+}
+/* An occurrence of one in the month: a clock beside its time, not the colour alone */
+.e-month-note > svg {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-inline-end: 3px;
+  vertical-align: -1px;
+}
+
+/* ---------- Runs ---------- */
+.e-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.e-clip {
+  display: block;
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+tr.e-row-on > td {
+  background: color-mix(in srgb, var(--gl-color-primary) 10%, transparent);
+}
+
+/* ---------- Panes (on GlassKit's split surface, .glass-split__pane):
+   the list, the work area and the details side by side, each with a head over a line,
+   as high as the room below the page's head ---------- */
+.e-panes {
+  display: grid;
+  grid-template-columns: 262px minmax(0, 1fr) 368px;
+  gap: 16px;
+  flex: 1 1 auto;
+  align-items: stretch;
+  min-height: 0;
+}
+.e-panes--two {
+  grid-template-columns: 262px minmax(0, 1fr);
+}
+.e-panes--one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.e-pane {
+  min-width: 0;
+}
+.e-pane-head {
+  min-height: 56px;
+  gap: 10px;
+  padding: 10px 16px;
+}
+.e-pane-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 650;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+}
+.e-pane-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+.e-pane-body > * {
+  flex: none;
+}
+.e-pane-list {
+  padding: 8px;
+}
+/* What the work area shows: its tile, name, state and one line about it, the actions at the end */
+.e-pane-id {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.e-pane-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.e-pane-name {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 650;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+  overflow-wrap: anywhere;
+}
+.e-pane-sub {
+  font-size: 13px;
+  color: var(--gl-color-text-muted);
+}
+.e-pane-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+/* A part of a form, its title over a line */
+.e-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* A part within a part of a form (where the sandbox runs): a smaller title without a line */
+.e-sec-sub {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 650;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+}
+.e-sec-title {
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--gl-border-subtle);
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 650;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+}
+/* The tile of a thing: its icon on a tint of its kind's colour (k1 to k5) */
+.e-ico {
+  display: inline-flex;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--e-ico, var(--gl-color-primary-text));
+  background: color-mix(in srgb, var(--e-ico, var(--gl-color-primary)) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--e-ico, var(--gl-color-primary)) 26%, transparent);
+}
+.e-ico svg {
+  width: 18px;
+  height: 18px;
+}
+[data-theme="light"] .e-ico--k1 { --e-ico: #0b6ea6; }
+[data-theme="light"] .e-ico--k2 { --e-ico: #0e7c76; }
+[data-theme="light"] .e-ico--k3 { --e-ico: #6a4bd0; }
+[data-theme="light"] .e-ico--k4 { --e-ico: #a0530c; }
+[data-theme="light"] .e-ico--k5 { --e-ico: #a8356b; }
+[data-theme="dark"] .e-ico--k1 { --e-ico: #6ccaf7; }
+[data-theme="dark"] .e-ico--k2 { --e-ico: #5fd8cd; }
+[data-theme="dark"] .e-ico--k3 { --e-ico: #b9a6ff; }
+[data-theme="dark"] .e-ico--k4 { --e-ico: #ffb072; }
+[data-theme="dark"] .e-ico--k5 { --e-ico: #ff9cc9; }
+/* Narrower than three columns: list and work area side by side, the details below. Only for the layouts of three
+   panes and of two: one pane, two even ones, the live view, the form and a run beside the table keep their own
+   columns (before 3.7 this rule came last and gave them two columns as well: a list of runs at 1180px was 240px wide) */
+@media (max-width: 1240px) {
+  .e-panes:not(.e-panes--one, .e-panes--even, .e-panes--live, .e-panes--form, .e-panes--run) {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .e-panes:not(.e-panes--one, .e-panes--even, .e-panes--live, .e-panes--form, .e-panes--run) > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+/* The memory's tree gets a wider rail (290px), so a store's name fits beside its marker; only with the
+   list beside the work area, below 900px everything stacks as everywhere */
+@media (min-width: 1241px) {
+  ah-blocks-memory .e-panes:not(.e-panes--two) {
+    grid-template-columns: 290px minmax(0, 1fr) 368px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1240px) {
+  ah-blocks-memory .e-panes:not(.e-panes--two) {
+    grid-template-columns: 270px minmax(0, 1fr);
+  }
+}
+/* What a redaction touches, one line each, and what thinning would remove */
+.e-mem-effects span {
+  display: block;
+}
+/* What thinning would remove, a line per file: centred like the dialog's text, without bullets */
+.e-mem-compact {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: var(--gl-font-size-sm, 13px);
+  overflow-wrap: anywhere;
+}
+/* An agent's row on a store's access list: its access and the button that takes it off stay beside its name; on a
+   phone the name gets the tile's room */
+.e-mem-access glk-segmented {
+  flex: none;
+}
+@media (max-width: 480px) {
+  .e-mem-access glk-list-item::part(leading) {
+    display: none;
+  }
+}
+/* Below 900px everything stacks. The selector with :not() is as specific as the rule above and comes after it
+   (from 0.3.31 to 0.4.3 the rule above won on its higher specificity: on a phone an agent, the building blocks
+   and the connections kept their list beside the work area) */
+@media (max-width: 900px) {
+  .e-panes,
+  .e-panes--two,
+  .e-panes:not(.e-panes--one, .e-panes--even, .e-panes--live, .e-panes--form, .e-panes--run) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A bundle's files: the tree over the file at the pane's full width, the
+   names whole and the sizes at the right edge, as on a phone. Side by side only where the pane's body has room for
+   both, which its own width decides, not the window's: from 900px the tree takes 280px and the code still more than
+   the whole pane of three columns has (beside a tree of 220px the code had 340px, the names were cut) */
+.e-pane--files > .e-pane-body {
+  container: e-files / inline-size;
+}
+.e-code-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@container e-files (min-width: 900px) {
+  .e-code-grid {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+/* A file picked far down the tree scrolls to the top of what shows, with the body's room above it (blocks.ts, revealFile) */
+.e-file {
+  scroll-margin-top: 16px;
+}
+
+/* ---------- Overview ---------- */
+.e-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .e-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .e-overview-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .e-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A figure opens what it counts: the whole card is the button's target */
+.e-kpi {
+  position: relative;
+}
+.e-kpi-link {
+  all: unset;
+  display: block;
+  cursor: pointer;
+}
+.e-kpi-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.e-kpi-link:focus-visible::after {
+  outline: 2px solid var(--gl-focus-ring, var(--gl-color-primary));
+  outline-offset: 2px;
+}
+.e-kpi:hover .ah-statnum {
+  color: var(--gl-color-primary-text);
+}
+.e-kpi-columns {
+  display: block;
+  margin-top: 10px;
+  --gl-columns-height: 20px;
+  --gl-columns-width: 8px;
+}
+/* Long subjects wrap instead of hiding behind the button */
+/* The phone: what waits comes first, and no month (the days would stand one below the other) */
+@media (max-width: 760px) {
+  .e-overview-grid,
+  .e-overview-grid > .e-stack {
+    display: contents;
+  }
+  .e-overview-waiting {
+    order: -1;
+  }
+  .e-overview-month {
+    display: none;
+  }
+}
+
+/* ---------- The process as a graph: the overview's second tab ----------
+   Four columns of glass nodes, sources → triggers → agents → tools and building blocks, with room between them for
+   the lines; the lines lie in an SVG under the nodes. Narrower than 900px the columns stand one below the other,
+   an arrow between them, and each node says what it connects to. */
+.e-flow-bar {
+  row-gap: 10px;
+}
+/* On a phone the agent's menu and the window share one line, down to 375px */
+@media (max-width: 640px) {
+  .e-flow-bar glk-button {
+    --gl-btn-padding-x-sm: 14px;
+  }
+}
+.e-flow-legend {
+  font-size: 12px;
+}
+/* The runs at work, waiting or asleep above the graph: what each does now */
+.e-flow-nowrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.e-flow-nowtitle {
+  font-size: 13px;
+  margin-inline-end: 4px;
+}
+.e-flow-nowrow glk-badge {
+  max-width: 100%;
+}
+.e-flow-nowrow glk-badge .e-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+.e-flow {
+  --gl-tooltip-max-width: 340px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.e-flow--wide {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: clamp(52px, 5vw, 72px);
+  align-items: stretch;
+}
+.e-flow-svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+.e-flow-col {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+/* Narrow: a flow from top to bottom, an arrow between the columns */
+.e-flow:not(.e-flow--wide) > .e-flow-col + .e-flow-col::before {
+  content: "↓";
+  align-self: center;
+  margin-top: -8px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--gl-color-text-muted);
+}
+.e-flow-head {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+}
+.e-flow-count {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--gl-color-text-muted);
+}
+/* The nodes stand in the middle of their column: few, beside many, sit where their lines meet them */
+.e-flow-nodes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.e-flow--wide .e-flow-nodes {
+  margin-block: auto;
+}
+.e-flow-none {
+  margin: 0;
+}
+.e-flow-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.e-flow-group + .e-flow-group {
+  margin-top: 6px;
+}
+.e-flow-grouphead {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gl-color-text-muted);
+}
+.e-flow-node {
+  --gl-radius-card: 14px;
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.e-main .e-flow-node::part(card) {
+  padding: 10px 12px;
+}
+.e-flow-node .e-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+.e-flow-node .e-ico svg {
+  width: 16px;
+  height: 16px;
+}
+.e-flow-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.e-flow-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* The node's name is its button; the whole node is its target */
+.e-flow-open {
+  all: unset;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+}
+.e-flow-node--open .e-flow-open {
+  cursor: pointer;
+}
+.e-flow-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.e-flow-open:focus-visible::after {
+  outline: 2px solid var(--gl-focus-ring, var(--gl-color-primary));
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+.e-flow-node--open:hover .e-flow-open {
+  color: var(--gl-color-primary-text);
+}
+.e-flow-sub,
+.e-flow-links {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--gl-color-text-muted);
+}
+.e-flow-links {
+  margin-top: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.e-flow-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: 12px;
+  color: var(--gl-color-text-muted);
+}
+.e-flow-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gl-color-text-muted);
+}
+.e-flow-fig {
+  white-space: nowrap;
+}
+.e-flow-now-here {
+  color: var(--gl-color-text);
+}
+.e-flow-now-here--on {
+  font-weight: 600;
+  color: var(--gl-color-success-on-surface, var(--gl-color-success));
+}
+/* A second control in a node of the graph (an agent's runs) lies over the node's own target */
+.e-flow-more {
+  position: relative;
+  z-index: 1;
+  margin-top: 6px;
+}
+.e-flow-node--off {
+  opacity: 0.78;
+}
+/* The lines: their width counts the runs of the window; a relation without runs (memory, skills, Notion, vaults)
+   is thin, one to a thing that is off or missing dashed, one along which a run works now moves */
+.e-flow-edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--gl-color-text-muted) 55%, transparent);
+  stroke-linecap: round;
+  transition: opacity 0.15s ease, stroke 0.15s ease;
+}
+.e-flow-edge--rel {
+  stroke: color-mix(in srgb, var(--gl-color-text-muted) 40%, transparent);
+}
+.e-flow-edge--off {
+  stroke-dasharray: 4 5;
+  opacity: 0.7;
+}
+.e-flow-edge--live {
+  stroke: var(--gl-color-primary);
+  stroke-dasharray: 8 8;
+  opacity: 1;
+  animation: e-flow-run 0.8s linear infinite;
+}
+@keyframes e-flow-run {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+.e-flow.is-hot .e-flow-edge:not(.is-hot),
+.e-flow.is-hot .e-flow-label:not(.is-hot) {
+  opacity: 0.18;
+}
+.e-flow-edge.is-hot:not(.e-flow-edge--live) {
+  stroke: var(--gl-color-primary-text);
+}
+.e-flow-label {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  fill: var(--gl-color-text);
+  paint-order: stroke;
+  stroke: var(--gl-color-bg-mid);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  transition: opacity 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .e-flow-edge--live {
+    animation: none;
+  }
+}
+
+/* Older mails on request: the date, then its two buttons at the end */
+.e-backfill {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.e-backfill-actions {
+  justify-content: flex-end;
+}
+/* What a source did: its state as a dot at the end of its row, its mark and today's
+   figures under its fields (the section's gap is the space above them), the runs of its newest items as chips */
+.e-dot--ok {
+  background: var(--gl-color-success);
+}
+.e-dot--error {
+  background: var(--gl-color-error);
+}
+.e-src-kv {
+  margin: 0;
+}
+/* A test's steps: what each found, and its time at the end of the row */
+.e-src-test {
+  grid-template-columns: minmax(80px, max-content) minmax(0, 1fr) max-content;
+}
+.e-src-test .e-src-ms {
+  color: var(--gl-color-text-muted);
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.e-src-runs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+/* A chip narrower than its text (a phone, a long agent name) ends it in "…" and keeps its round end; as wide as its
+   text, the row's column cut it off */
+.e-src-runs > glk-badge {
+  min-width: 0;
+  max-width: 100%;
+}
+.e-src-runs > glk-badge::part(badge) {
+  max-width: 100%;
+}
+.e-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.e-src-steps {
+  display: block;
+}
+
+/* The views of a place fill the room below its head, so their panes reach the bottom. Every view the shell places
+   carries the class e-view (src/ui/views-layout.test.ts holds it there), so a new view gets this without a list */
+.e-main > .e-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+.e-pane-id {
+  flex: 1 1 auto;
+}
+.e-pane-name-row {
+  flex-wrap: nowrap;
+}
+.e-pane-name-row > glk-badge {
+  flex: none;
+}
+
+.e-pane-list-empty {
+  margin: 0;
+  padding: 8px;
+}
+/* The group chips over a list pane: the list's own padding beside them, room below */
+.e-pane-chips {
+  padding: 4px 8px 12px;
+}
+/* The libraries' head below the bundles: the name as a list's section header, "New library" at its end */
+.e-lib-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--gl-space-md, 16px);
+  padding: 0 var(--gl-space-xs, 4px) 0 var(--gl-space-lg, 16px);
+}
+.e-lib-title {
+  margin: 0;
+  font-size: var(--gl-font-size-xs);
+  font-weight: var(--gl-font-weight-semibold);
+  color: var(--gl-color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.e-lib-head + .e-pane-list-empty {
+  padding: 4px var(--gl-space-lg, 16px) 8px;
+  font-size: 13px;
+}
+/* What Notion needs, beside the form */
+.e-lib-help {
+  margin: 0;
+  padding-left: 1.3em;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--gl-color-text);
+}
+.e-panes--even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 900px) {
+  .e-panes--even {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Sheets and dialogs of a view open in the top layer: their hosts take no cell of the panes' grid */
+.e-panes {
+  position: relative;
+}
+.e-panes > :not(.e-pane) {
+  position: absolute;
+}
+/* ---------- Lists in a pane: chips, then 12px, then the table ---------- */
+.e-panes--one > .e-pane > .e-pane-body {
+  gap: 12px;
+}
+.e-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.e-chip-count {
+  margin-inline-start: 6px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.e-pane-note {
+  margin: 4px 0 0;
+}
+/* An agent in the list: its tile, then name and what it does */
+.e-namecell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.e-nowrap,
+.e-nowrap > * {
+  white-space: nowrap;
+}
+/* Live: what runs now over the full width, below the latest runs beside the log */
+.e-panes--live {
+  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.e-panes--live > .e-pane:first-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 900px) {
+  .e-panes--live {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+}
+
+/* A figure of the overview: what it counts, small, above the figure */
+.e-kpi-label {
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--gl-color-text-muted);
+}
+/* A day's budget: the agent's tile, its name, the figures at the end, the meter below */
+.e-budget-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.e-budget-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.e-budget-line {
+  margin-inline-start: auto;
+  flex: none;
+  font-size: 12.5px;
+}
+/* In a narrow card (a phone) the figures go under the name, which kept only a few letters beside them */
+.e-budget-list {
+  container-type: inline-size;
+}
+@container (max-width: 30rem) {
+  .e-budget-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+  }
+  .e-budget-row > :first-child {
+    grid-row: 1 / span 2;
+  }
+  .e-budget-line {
+    margin-inline-start: 0;
+  }
+}
+/* The month of the overview: rows at least 84px high, so it stays within the window */
+.e-overview-month {
+  --gl-month-row-min: 84px;
+}
+/* A section title with an action at its end: the line runs under both */
+.e-sec-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--gl-border-subtle);
+}
+.e-sec-row > .e-sec-title {
+  flex: 1 1 auto;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* The tabs of the thing in a pane: a band under its head, over a line */
+.e-pane-tabs {
+  margin: -16px -16px 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--gl-border-subtle);
+}
+/* Inside a pane its parts lay out by the pane's width, not the window's */
+.e-pane--main > .e-pane-body {
+  container-type: inline-size;
+}
+@container (max-width: 920px) {
+  .e-trig-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .e-trig-editor {
+    position: static;
+  }
+}
+@container (max-width: 620px) {
+  .ah-cols,
+  .ah-cols--even {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The agent and the form open inside the agents' view and fill it the same way */
+ah-view-agents > :is(ah-view-agent, ah-agent-form),
+ah-view-agent > .e-panes > .e-pane--main ah-agent-triggers {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+/* On a narrow pane the head wraps: name first, the actions on the next line */
+.e-pane-head {
+  flex-wrap: wrap;
+}
+.e-pane-id {
+  flex: 1 1 160px;
+}
+/* A name in a pane's head breaks before its badges, never inside a word */
+.e-pane-name-row {
+  flex-wrap: wrap;
+}
+.e-pane-name {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+/* The phone shows the title alone: what it counts reads in the place */
+@media (max-width: 640px) {
+  .e-head .e-sub {
+    display: none;
+  }
+}
+
+/* A message into the open run beside its cancel button: one line, the field takes the room */
+.e-message {
+  --gl-textarea-min-height: 0;
+}
+.e-message[slot="actions"] {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.e-message[slot="actions"] + glk-button {
+  align-self: center;
+}
+
+/* A webhook's head: its name and address beside the buttons; on a narrow screen the buttons go below */
+.e-pane--wrap-head > .e-pane-head {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.e-hook-title {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+/* The address ends with its ellipsis inside the head also where that is narrower than 360px (a phone) */
+.e-hook-title > .e-clip {
+  max-width: min(360px, 100%);
+}
+/* Name and badge break before the badge only where they do not fit beside each other even with the name broken at
+   its hyphens: an MCP server waiting for its sign-in ran past the pane on a phone (0.8.5). The name counts with its
+   narrowest width when the row decides to break (flex-basis 0, min-width: min-content) and grows up to its own width
+   beside the badge, so wherever both fit the row is laid out as before */
+.e-hook-title > .ah-rowflex {
+  flex-wrap: wrap;
+}
+.e-hook-title > .ah-rowflex > .e-pane-title {
+  flex: 1 1 0;
+  min-width: min-content;
+  max-width: max-content;
+}
+/* On a phone the name stands beside the back button and the tile, as in an agent's and a bundle's head, not alone
+   in a row below them; the buttons take the next row */
+@container (max-width: 479px) {
+  .e-hook-title {
+    flex-basis: 160px;
+  }
+}
+
+/* ---------- The panes end at the window's bottom and scroll in themselves ----------
+   With the rail (from 1100px) the column beside it is exactly as high as the window, as the rail is: the head
+   stays at the top, the panes below it fill the rest, and each scrolls in its body (GlassKit's
+   .glass-split__body). Before, the panes grew with the longest of them and the page scrolled
+   as a whole, while each body kept the wheel and the finger to itself (overscroll-behavior: contain) without
+   having anything to scroll: over a pane nothing moved. */
+.e-main--rail {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+/* A view without panes (the overview) scrolls in its own place below the head */
+.e-main--rail > .e-view {
+  overflow-y: auto;
+}
+/* A pane's body holds what is positioned in it, as GlassKit's sheet and dialog bodies do since 1.44.4 (its split
+   body does not; GlassKit asks a scrolling pane of one's own to be position: relative). The input over a toggle's
+   track or a checkbox's box is absolutely positioned and took the pane, which does not scroll, as its containing
+   block: when the body scrolled, the track went along and the input stayed behind, so a click on what lay there then
+   switched the toggle (scrolled 120px down a source, a click into its folder field switched the source off) */
+.glass-split__body {
+  position: relative;
+}
+.e-main--rail .e-panes {
+  grid-template-rows: minmax(0, 1fr);
+}
+.e-main--rail .e-panes--live {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.e-main--rail .e-panes > .e-pane {
+  min-height: 0;
+}
+/* The form's sections and its check stand beside it now, the form scrolls in its pane */
+.e-main--rail .e-panes--form > .e-pane--side {
+  position: static;
+  align-self: stretch;
+  height: auto;
+}
+/* Narrower than three columns: the details go below, in a row of their own; the work area keeps two thirds */
+@media (max-width: 1240px) {
+  .e-main--rail .e-panes:not(.e-panes--one, .e-panes--two, .e-panes--even, .e-panes--live, .e-panes--form, .e-panes--run, .e-panes--inbox) {
+    grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+/* Without the rail (phone, narrow tablet) the page scrolls as a whole, the panes grow with what they hold:
+   their bodies are no scrollers of their own, so the wheel and the finger move the page over them too */
+.e-main--bar .glass-split__body {
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+
+/* ---------- The list of runs ---------- */
+/* The summary row: a second header row, each cell its mark and figure, top aligned */
+.e-panes tr[data-summary] th {
+  vertical-align: top;
+  white-space: normal;
+  font-weight: 400;
+}
+.e-sumcell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.e-sumcell--end {
+  align-items: flex-end;
+}
+.e-sum-columns {
+  --gl-columns-height: 22px;
+  --gl-columns-width: 6px;
+  max-width: 120px;
+}
+/* The chosen runs: a band in the accent's tint over the table */
+.e-selbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--gl-color-primary) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gl-color-primary) 32%, transparent);
+}
+/* The run's number before its agent (#1042 Rechnungseingang) */
+.e-runno {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* The open run's row: a tint and a bar at its start */
+tr.e-row-on > td:first-of-type {
+  box-shadow: inset 3px 0 0 var(--gl-color-primary);
+}
+/* The run's number and agent on one line, a long agent cut (#1042 Rechnungseingang) */
+.e-runlink {
+  display: inline-block;
+  max-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.e-clip--sm {
+  max-width: 170px;
+}
+/* The box for all rows spans the header and the summary row: it stands with the column names */
+.e-panes thead th[data-glk-select] {
+  vertical-align: top;
+}
+/* The subject takes the room the other columns leave, cut with an ellipsis (as a table, not as cards) */
+.glass-table:not(.glass-table--list) td.e-fill {
+  width: 100%;
+  max-width: 0;
+}
+td.e-fill > .e-clip {
+  max-width: 100%;
+}
+.e-sum-dist {
+  min-width: 96px;
+}
+/* The share under the status distribution opens all statuses as a list, each a filter */
+.e-sum-open {
+  all: unset;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.e-sum-open:hover .glass-figure-line__label {
+  text-decoration: underline;
+}
+.e-sum-open:focus-visible {
+  outline: 2px solid var(--gl-border-focus, var(--gl-color-primary));
+  outline-offset: 2px;
+}
+.e-sum-popbody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(420px, calc(100vw - 48px));
+  padding: 14px;
+  font-weight: 400;
+  white-space: normal;
+}
+/* A figure of the summary row stays on its line: Σ 1,3 Mio. */
+tr[data-summary] .glass-figure-line {
+  white-space: nowrap;
+}
+/* A pane's foot (the pager of the runs): it stays at the pane's bottom while the body scrolls */
+.e-pane-foot {
+  padding: 8px 16px;
+}
+/* The foot draws the line over the pager, from edge to edge; the pager's own line (for a pager right under a
+   table) and its padding would add a second, shorter one inside it */
+.e-pane-foot glk-pager::part(bar) {
+  border-top: 0;
+  padding: 0;
+}
+/* A checkbox whose label is a name in code (an event of a webhook) */
+glk-checkbox.e-mono-label::part(label) {
+  font-family: var(--gl-font-family-mono, ui-monospace, monospace);
+  font-size: 0.92em;
+}
+/* Text for the ear only (a filter chip says it removes the filter) */
+.e-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- One run beside the table ----------
+   From 1240px the open run is a pane of its own and the table beside it narrows to its compact columns;
+   470px wide, from 1600px 560px. Narrower it is a sheet at the end. */
+.e-panes--run {
+  grid-template-columns: minmax(0, 1fr) 470px;
+}
+@media (min-width: 1600px) {
+  .e-panes--run {
+    grid-template-columns: minmax(0, 1fr) 560px;
+  }
+}
+/* "Open fully": the run takes the whole width */
+.e-panes--run.e-panes--full {
+  grid-template-columns: minmax(0, 1fr);
+}
+.e-panes--run.e-panes--full > .e-pane:first-child {
+  display: none;
+}
+.e-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--gl-color-text-muted);
+}
+/* Where a running run is now: its turn, its tool, since when */
+.e-run-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.e-run-now svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+/* The dry run's sheet: 540px wide; per item its head, steps and what the agent would do,
+   items apart by a line, the result apart from the choice of input above it; a tool's name in the mono font */
+glk-sheet.e-dry-sheet {
+  --gl-sheet-side-width: 540px;
+}
+/* The upload of a skill bundle: a sheet 520px wide */
+glk-sheet.e-upload-sheet {
+  --gl-sheet-side-width: 520px;
+}
+/* A bundle's head in a narrow pane: "New version" for "Upload a new version", so the name keeps its room beside the
+   actions (the middle one of three panes, 584px inside its head, left the name 250px with the long
+   words, and "remote-sessions" with its badges did not fit); on a phone the download and the menu keep their place
+   beside it. The pane's head is the query container */
+.e-label-short {
+  display: none;
+}
+@container (max-width: 679px) {
+  .e-label-long {
+    display: none;
+  }
+  .e-label-short {
+    display: inline;
+  }
+}
+/* The same on a phone (0.8.5): "Starten" for "Lauf starten", "Speichern" for "Speichern als v3" and "Keine Änderung",
+   "Synchronisieren" for "Jetzt synchronisieren", so a head's buttons stay in one row at 360px. By the window's width,
+   where narrowTip() leaves a button its icon alone: beside its sections, the form's head is narrower than 680px also
+   in a window of 1000px, and keeps its long label there */
+.e-label-phone {
+  display: none;
+}
+@media (max-width: 640px) {
+  .e-label-full {
+    display: none;
+  }
+  .e-label-phone {
+    display: inline;
+  }
+}
+.e-dry {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.e-dry--after {
+  border-top: 1px solid var(--gl-border-subtle);
+  padding-top: 16px;
+}
+.e-dry-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.e-dry-item + .e-dry-item {
+  border-top: 1px solid var(--gl-border-subtle);
+  padding-top: 14px;
+}
+.e-dry-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.e-dry-head > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.e-dry-item > glk-steps {
+  margin: 6px 0 2px;
+}
+.e-dry glk-list-item.e-tool-row::part(title) {
+  font-family: var(--gl-font-family-mono, ui-monospace, monospace);
+  font-size: 13px;
+}
+.e-dry-totals {
+  padding-top: 2px;
+}
+/* Tokens, cost and the cache's share: three figures, each with its meter below */
+.e-run-costs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.e-stack-xs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.e-run-acthead {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+/* The run's threads: a tree, the run at its root. A thread's title wraps rather than
+   being cut; its status and figures stand at the row's end, below each other, and wrap within their room */
+.e-run-threads {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.e-thread-tree glk-tree-item::part(label) {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.e-thread-trail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  max-width: min(15rem, 48vw);
+  padding-block: 2px;
+  text-align: end;
+  white-space: normal;
+}
+.e-thread-figs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.e-thread-trail,
+.e-thread-tree glk-tree-item [slot="trailing"] {
+  cursor: pointer;
+}
+/* In the run's sheet, on a phone and on a tablet up to 1239px, a row's status and figures
+   stand under its title, at the row's end: beside it they left a thread's title of 80 characters a column one word wide
+   on a phone, broken inside its words, and in the tablet's sheet of 440px a column of 150px over five lines. GlassKit's
+   row becomes a grid of two lines whose twisty and icon span both, so the trailing block takes the title's column on
+   the second line. In the run's pane beside the table, from 1240px, they stay beside the title */
+.e-run-sheet .e-thread-tree glk-tree-item::part(row) {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: start;
+  row-gap: 2px;
+}
+.e-run-sheet .e-thread-tree glk-tree-item::part(twisty),
+.e-run-sheet .e-thread-tree glk-tree-item::part(icon) {
+  grid-row: span 2;
+}
+.e-run-sheet .e-thread-tree glk-tree-item::part(label) {
+  grid-column: 3;
+}
+.e-run-sheet .e-thread-trail {
+  max-width: none;
+}
+.e-wrap {
+  overflow-wrap: anywhere;
+}
+/* A human's text as written, its lines kept: a question, an answer, an input */
+.e-prewrap {
+  white-space: pre-wrap;
+}
+.e-dot--ok {
+  background: var(--gl-color-success);
+}
+.e-dot--err {
+  background: var(--gl-color-error);
+}
+.e-dot--warn {
+  background: var(--gl-color-warning, #f5a623);
+}
+.e-run-foot {
+  width: 100%;
+}
+.e-run-foot > .e-message {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.e-hr {
+  height: 1px;
+  background: var(--gl-border-subtle);
+  border: 0;
+  margin: 0;
+}
+.ah-end {
+  justify-content: flex-end;
+}
+
+/* ---------- Waits for you: the list, the decision beside it ---------- */
+.e-panes.e-panes--inbox {
+  grid-template-columns: 400px minmax(0, 1fr);
+}
+@media (max-width: 1240px) {
+  .e-panes.e-panes--inbox {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+}
+.e-pane--inbox-list .e-pane-head {
+  flex-wrap: wrap;
+}
+/* A run's question: the text as the agent wrote it, then a button per choice */
+.e-question {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.e-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* A choice has up to 100 characters: its button is as wide as the row at most and its text wraps
+   in it, at its start; on one line (GlassKit's --auto) a long one ran past the pane and was cut, with no tooltip and
+   a click that answers. A short choice stays as wide as its text, beside the others */
+.e-choices > glk-button {
+  max-width: 100%;
+}
+.e-choices > glk-button::part(button) {
+  height: auto;
+  min-height: var(--gl-btn-height-sm, 44px);
+  padding-block: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+/* On a narrow screen the summary row shows nothing (its marks need room): it goes */
+.e-runs-narrow tr[data-summary] {
+  display: none;
+}
+
+/* ---------- The phone's pages: a detail is a page of its own ---------- */
+/* Below 900px a view with a list shows the list, or the thing opened from it, in turn (data-page on its panes) */
+@media (max-width: 900px) {
+  .e-panes[data-page="list"] > .e-pane:not(.e-pane--list) {
+    display: none;
+  }
+  .e-panes[data-page="detail"] > .e-pane--list {
+    display: none;
+  }
+}
+@media (min-width: 901px) {
+  .e-phone-only {
+    display: none;
+  }
+}
+/* A page's heading that took the focus as a phone page opened (panes.ts, pageFocus), or after a decision (focusLater):
+   it is no control, no ring; so the title of the run's sheet */
+.e-pane-name[tabindex="-1"]:focus,
+.e-pane-title[tabindex="-1"]:focus,
+.e-run-sheet::part(title):focus {
+  outline: none;
+}
+/* An open agent below 1600px: the list of agents gives way (it shows from 1600px; the head's
+   back button and the rail lead to all agents); below 1240px "Heute" stands under the agent */
+@media (max-width: 1599px) {
+  .e-panes.e-panes--agent > .e-pane--list {
+    display: none;
+  }
+  .e-panes.e-panes--agent:not(.e-panes--two) {
+    grid-template-columns: minmax(0, 1fr) 368px;
+  }
+  .e-panes.e-panes--agent.e-panes--two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 1240px) {
+  .e-panes.e-panes--agent:not(.e-panes--two) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .e-panes.e-panes--agent > :nth-child(3) {
+    grid-column: auto;
+  }
+}
+/* A wide pane keeps the name and its badges in one row, the name shortening first; a
+   narrow one (a phone, a column of a tablet) breaks before the badges, never inside a word, as before */
+.e-pane-head {
+  container-type: inline-size;
+}
+@container (min-width: 600px) {
+  .e-pane-name-row {
+    flex-wrap: nowrap;
+  }
+  .e-pane-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- The line about a thing in its pane's head (panes.ts, ah-about) ----------
+   A skill bundle's description, an agent's, a vault's, a webhook's: beside the actions it stood in a narrow column (a
+   bundle's in 25 lines, the actions centred in its middle). Now the first row holds name, badges and actions, level
+   with each other, and the text is a row of its own below them over the head's whole width, also under the actions:
+   two lines, and "Show more" where there is more. Where the first row gets tight, the name shortens before its
+   badges wrap (down to 480px, the middle pane of three included); on a phone the actions take a row of their own
+   under the name, as before. */
+.e-pane-head > ah-about {
+  flex: 1 0 100%;
+  min-width: 0;
+  /* Closer to the first row than the head's gap */
+  margin-top: -4px;
+}
+ah-about {
+  display: block;
+}
+.e-about-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--gl-color-text-muted);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.e-about-text--open {
+  display: block;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+}
+/* "Show more": a small text button in the accent's text colour, as high as a finger needs (24px) */
+.e-more {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--gl-color-primary-text);
+  border-radius: 6px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.e-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.e-more:focus-visible {
+  outline: 2px solid var(--gl-focus-ring, var(--gl-color-primary));
+  outline-offset: 2px;
+}
+/* The name as high as the actions beside it: the head centres both, so their tops meet */
+.e-pane-head:has(> ah-about) .e-pane-name-row {
+  min-height: var(--gl-btn-height-sm, 44px);
+}
+@container (min-width: 480px) {
+  .e-pane-head:has(> ah-about) .e-pane-name-row {
+    flex-wrap: nowrap;
+  }
+  .e-pane-head:has(> ah-about) .e-pane-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- The handbook: the "?" of a place opens its chapter in a sheet at the end, the page lists
+   every chapter with the search beside the one open. A chapter is GlassKit's prose (.glass-prose); its sections read
+   like the parts of a form (a title over a line), its tables are GlassKit's tables as everywhere in the UI ---------- */
+glk-sheet.e-hb-sheet {
+  --gl-sheet-side-width: 560px;
+}
+/* On a phone the sheet takes the whole screen: a chapter needs every pixel of its width */
+@media (max-width: 640px) {
+  glk-sheet.e-hb-sheet {
+    --gl-sheet-side-width: 100%;
+    --gl-sheet-side-inset: 0px;
+    --gl-sheet-side-inset-block-start: env(safe-area-inset-top, 0px);
+    --gl-radius-card: 0px;
+  }
+}
+.e-hb-note {
+  margin-bottom: 14px;
+}
+/* The list is wider than elsewhere: it holds the summaries and the hits' snippets */
+@media (min-width: 1241px) {
+  .e-panes.e-panes--handbook {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+}
+.e-hb-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* A chapter reads at a line length for reading, also in a wide pane */
+.e-hb-detail .e-hb-prose {
+  max-width: 46rem;
+}
+.e-hb-prose {
+  overflow-wrap: break-word;
+}
+/* The chapter and its sections take the focus after a link (tabindex -1): they are no controls, no ring */
+.e-hb-prose:focus,
+.e-hb-prose .e-hb-section:focus {
+  outline: none;
+}
+.e-hb-prose .e-hb-lead {
+  font-size: 16px;
+  line-height: 1.55;
+}
+.e-hb-prose :is(h3, h4, h5) {
+  margin: 1.5em 0 0.6em;
+  line-height: 1.3;
+  font-weight: 650;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+  scroll-margin-top: 12px;
+}
+.e-hb-prose > :first-child {
+  margin-top: 0;
+}
+/* A section: its title over a line (as .e-sec-title) */
+.e-hb-prose h3 {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--gl-border-subtle);
+  font-size: 17px;
+}
+.e-hb-prose h4 {
+  font-size: 15px;
+  margin-top: 1.2em;
+}
+.e-hb-prose h5 {
+  font-size: 14px;
+}
+.e-hb-prose li + li,
+.e-hb-prose li > :is(ul, ol) {
+  margin-top: 4px;
+}
+.e-hb-prose li > :is(ul, ol) {
+  margin-bottom: 0;
+}
+.e-hb-prose li > p:last-child {
+  margin-bottom: 0.5em;
+}
+.e-hb-prose code {
+  overflow-wrap: anywhere;
+}
+/* Code in the running text: GlassKit gives it --gl-surface-2, which is white on the white pane of the page, so its
+   padding read like spaces; a tint of the text colour shows on glass and on solid panes in both themes */
+.e-hb-prose :not(pre) > code {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.e-hb-prose :is(glk-code, glk-table) {
+  display: block;
+  margin: 0 0 0.9em;
+}
+/* GlassKit's table, not the prose's: its paddings, its alignment, no margin of its own inside the element */
+.e-hb-prose .glass-table {
+  margin: 0;
+}
+.e-hb-prose .glass-table th {
+  padding: var(--gl-table-header-padding, 8px 10px);
+  white-space: normal;
+}
+.e-hb-prose .glass-table td {
+  padding: var(--gl-table-cell-padding, 9px 10px);
+}
+.e-hb-prose .glass-table .glass-table__num {
+  text-align: end;
+}
+.e-hb-prose .glass-table .e-hb-center {
+  text-align: center;
+}
+/* As cards (the sheet, a phone) a row reads from top to bottom: each column's name over its text, both at the start */
+.e-hb-prose .glass-table--list td {
+  display: block;
+  padding: 4px 0;
+  text-align: start;
+  border-bottom: 0;
+}
+.e-hb-prose .glass-table--list td + td {
+  border-top: 1px solid var(--gl-border-subtle);
+}
+.e-hb-prose .glass-table--list td::before {
+  display: block;
+  max-width: none;
+  margin-bottom: 1px;
+  font-size: 12.5px;
+}
+/* The sections of a chapter on the page, below its first paragraph */
+.e-hb-toc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  margin: 0 0 1.4em;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  background: var(--gl-surface-1);
+  border: 1px solid var(--gl-border-subtle);
+}
+.e-hb-toc-label {
+  flex-basis: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--gl-color-text-muted);
+}
+.e-hb-prose .e-hb-toc a {
+  text-decoration: none;
+}
+.e-hb-prose .e-hb-toc a:hover {
+  text-decoration: underline;
+}
+/* The "?" in the head: on a phone the overview's head holds it with the start of a run, theme and account on one
+   line. A button that shows only its icon there is square, the host of the run sheet takes no place in the row (a
+   gap of its own pushed theme and account onto a second line), and the gaps are a little smaller */
+.e-head > ah-run-start {
+  position: absolute;
+}
+@media (max-width: 640px) {
+  .e-head {
+    gap: 10px;
+  }
+}
+/* Below 390px (an iPhone mini or SE, small Android phones) the overview's head kept theme and account on a second
+   line; smaller gaps hold the row together */
+@media (max-width: 389px) {
+  .e-head {
+    gap: 6px;
+  }
+  .e-head-tools {
+    gap: 6px;
+  }
+}
+@media (max-width: 640px) {
+  /* Also a button inside its narrow tooltip (narrowTip(), since 0.6.15: "Start a run", "New agent"), and the buttons
+     of a pane's head (0.8.5): with 12px beside their words, "Discard", the dry run and "Save" of the agent's form fit
+     in one row at 360px, as "Test", "Save" and the menu of a source do */
+  .e-head > glk-button,
+  .e-head > .e-tip-narrow > glk-button,
+  .e-pane-head > .e-pane-actions > glk-button {
+    --gl-btn-padding-x-sm: 12px;
+  }
+  /* Should a head's buttons still not fit (a longer translation, a larger font), they wrap instead of running past
+     the pane, which cut them off */
+  .e-pane-head > .e-pane-actions {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+}
+
+/* ---------- MCP and tokens: connecting with OAuth ---------- */
+/* The steps in claude.ai, numbered, in the size of the pane's text */
+.e-steps {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* A name with its badge in a table cell (a client connected with OAuth) */
+.e-cell-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* ---------- External MCP servers ---------- */
+/* What a test left out, one tool a line in the pane's text size */
+.e-plain-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* The title of the pinned tools keeps its line; where the pane is narrow, the hint beside it goes below */
+.e-mcp-head {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.e-mcp-head > .e-pane-title {
+  flex: none;
+}
+/* The changes a test found, one kind a line: its name, then the tools */
+.e-mcp-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.e-mcp-diff > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+/* What a pin would take, read before it reaches a model: a small title over the table, with air above */
+.e-mcp-review {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.e-mcp-sub {
+  margin: 0;
+  font-size: 14px;
+  font-weight: var(--gl-font-weight-medium);
+}
+/* The pin button with its hint, apart from the table above it */
+.e-mcp-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+}
+/* A pinned tool's description in the table: two lines and "Show more" (ah-about), its line breaks kept;
+   what a pin would take shows whole in the review above it */
+.e-mcp-desc {
+  min-width: 0;
+}
+.e-mcp-desc .e-about-text {
+  white-space: pre-line;
+}
+.e-mcp-desc > glk-badge {
+  display: inline-block;
+  margin-top: 4px;
+}
+/* One tool of the review: everything a model gets, whole — its name with what became of it and its class, the
+   description with its line breaks, the input schema as code; a changed tool's parts before and after side by side
+   where there is room, one below the other on a phone */
+.e-mcp-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--gl-border-subtle);
+  background: var(--gl-surface-1);
+}
+.e-mcp-tool-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.e-mcp-tool-head > .e-mono {
+  overflow-wrap: anywhere;
+}
+.e-mcp-text {
+  margin: 0;
+  /* under its label as the label stands over a field */
+  padding-inline-start: var(--gl-space-2xs);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--gl-color-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.e-mcp-ba {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 10px 14px;
+  min-width: 0;
+}
+.e-mcp-part {
+  min-width: 0;
+}
+
+/* ---------- The assistant: beside the "?" in a place's head, a sheet at the end with the
+   conversation (on a phone the whole screen); "Filter with a sentence" in the head of the runs list and of the
+   agents, its filter as chips above the list with a line that explains it ---------- */
+glk-sheet.e-as-sheet {
+  --gl-sheet-side-width: 520px;
+}
+@media (max-width: 640px) {
+  glk-sheet.e-as-sheet {
+    --gl-sheet-side-width: 100%;
+    --gl-sheet-side-inset: 0px;
+    --gl-sheet-side-inset-block-start: env(safe-area-inset-top, 0px);
+    --gl-radius-card: 0px;
+  }
+}
+.e-as-model {
+  overflow-wrap: anywhere;
+}
+.e-as-log {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.e-as-sheet glk-status + .e-as-log,
+.e-as-sheet glk-status + .e-as-empty {
+  margin-top: 12px;
+}
+/* The person's words at the end, the assistant's across the width */
+.e-as-user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 14px 14px 4px 14px;
+  background: color-mix(in srgb, var(--gl-color-primary) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gl-color-primary) 26%, transparent);
+}
+.e-as-user > p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.e-as-user--pending {
+  opacity: 0.7;
+}
+.e-as-text {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.e-as-text h4 {
+  margin: 1em 0 0.4em;
+  font-size: 15px;
+}
+/* An operation the assistant ran: one compact row, the object a link */
+.e-as-tool {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--gl-color-text-muted);
+}
+.e-as-tool > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--gl-color-success, #16a34a);
+}
+.e-as-tool--err > svg {
+  color: var(--gl-color-error, #dc2626);
+}
+.e-as-op {
+  color: var(--gl-color-text);
+}
+.e-as-target {
+  color: var(--gl-ctx-primary-text, var(--gl-color-primary-text));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.e-as-why {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A proposal: what would run, and the person's button for it (the sheet is not .e-main: the card's padding here) */
+.e-as-card::part(card) {
+  padding: 14px 16px 16px;
+}
+.e-as-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.e-as-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gl-color-text-muted);
+}
+.e-as-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 6px 0 10px;
+  font-weight: 600;
+  min-width: 0;
+}
+.e-as-card-title .e-mono {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.e-as-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.e-as-hint,
+.e-as-outcome {
+  margin: 10px 0 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.e-as-outcome {
+  color: var(--gl-color-text-muted);
+}
+.e-as-outcome--err {
+  color: var(--gl-color-error-text, var(--gl-color-error));
+}
+.e-as-hint + glk-code {
+  margin-top: 8px;
+  display: block;
+}
+/* Why a change needs the click: "lifts the lock", "widens tools: mail.forward" */
+.e-as-reasons {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--gl-color-warning-border);
+  background: var(--gl-color-warning-surface);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+/* Dark: a card's glass is light, and white 13px text on the yellow tint alone fell to 4.4:1; a dark base under the
+   tint keeps it above 4.5:1 */
+[data-theme="dark"] .e-as-reasons {
+  background:
+    linear-gradient(var(--gl-color-warning-surface), var(--gl-color-warning-surface)),
+    color-mix(in srgb, var(--gl-color-bg-dark) 45%, transparent);
+}
+.e-as-reasons-title {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+.e-as-reasons ul {
+  margin: 0;
+  padding-left: 18px;
+}
+/* Where a card's operation connects to (0.10.5): the host large, as a consent page shows it */
+.e-as-reach {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--gl-color-info-border);
+  background: var(--gl-color-info-surface);
+  overflow-wrap: anywhere;
+}
+.e-as-reach-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--gl-color-text-muted);
+}
+.e-as-reach-host {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--gl-color-text-heading, var(--gl-color-text));
+}
+.e-as-reach-url {
+  font-size: 12px;
+  color: var(--gl-color-text-muted);
+}
+.e-as-reach .e-hint {
+  margin-top: 4px;
+}
+.e-as-reach-label > svg,
+.e-as-secret-title > svg,
+.e-as-secret-state > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+/* An entry of the vault a card names (0.10.5): "Set value" beside what it is for */
+.e-as-secret {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--gl-color-primary-border);
+  background: var(--gl-color-primary-surface);
+}
+.e-as-secret-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.e-as-secret-title,
+.e-as-secret-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.e-as-secret-title {
+  font-weight: 600;
+}
+.e-as-secret-ref {
+  font-size: 13px;
+}
+.e-as-secret-state {
+  color: var(--gl-color-text-muted);
+}
+.e-as-secret-state--set {
+  color: var(--gl-color-success-on-surface, var(--gl-color-text));
+}
+.e-as-secret-state--set > svg {
+  color: var(--gl-color-success, #16a34a);
+}
+.e-as-set-value {
+  flex: none;
+}
+@media (max-width: 520px) {
+  .e-as-secret {
+    flex-direction: column;
+  }
+}
+/* What came of a click, and a delete's second step: the focus goes there after the click, its ring only for keys */
+.e-as-outcome--line:focus,
+.e-as-confirm:focus {
+  outline: none;
+}
+.e-as-outcome--line:focus-visible,
+.e-as-confirm:focus-visible {
+  outline: 2px solid var(--gl-focus-ring, var(--gl-color-primary));
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* Before the first message: what the assistant is for, and sentences to begin with */
+.e-as-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.e-as-empty > p {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--gl-color-text-muted);
+}
+.e-as-examples {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.e-as-example {
+  appearance: none;
+  padding: 7px 12px;
+  border: 1px solid var(--gl-border-subtle);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-align: start;
+  color: var(--gl-color-text);
+  background: color-mix(in srgb, var(--gl-color-primary) 8%, transparent);
+  cursor: pointer;
+}
+.e-as-example:hover {
+  background: color-mix(in srgb, var(--gl-color-primary) 15%, transparent);
+}
+.e-as-example:focus-visible {
+  outline: 2px solid var(--gl-focus-ring, var(--gl-color-primary));
+  outline-offset: 2px;
+}
+.e-as-composer {
+  width: 100%;
+}
+.e-as-input {
+  --gl-textarea-min-height: 0;
+  width: 100%;
+}
+/* "Filter with a sentence" in the head (before the connection, 240 to 300px) */
+.e-head-sentence {
+  flex: 0 1 260px;
+  min-width: 160px;
+}
+.e-head-sentence > glk-search {
+  display: block;
+}
+.e-sentence-field.e-busy {
+  opacity: 0.6;
+}
+@media (max-width: 760px) {
+  .e-head > .e-head-sentence {
+    order: 6;
+    flex: 1 1 100%;
+  }
+}
+.e-sentence-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--gl-color-text-muted);
+}
+.e-sentence-note > .e-ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+}
+.e-sentence-note > .e-ico svg {
+  width: 14px;
+  height: 14px;
+}
+.e-sentence-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* Under the model providers: the model the assistant takes, or why it is off */
+.e-conn-assistant {
+  margin-top: 12px;
+}
+p.e-conn-assistant {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Under the runners: how a new sandbox chooses among them */
+.e-runner-strategy {
+  margin-top: 12px;
+}
+/* A runner's facts and its load in one column of names */
+.e-runner-kv {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+/* A runner's load: its figure above its meter */
+.e-runner-load dd {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+p.e-conn-assistant > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}

@@ -1,0 +1,412 @@
+# Ergando – Release
+#
+# Publishes a release that a person has published on GitHub: the container
+# images on GHCR, the remote CLI on npm and the website. It runs only when a
+# release is published, or by hand for an existing release tag, never on a
+# push.
+#
+#   ghcr.io/<owner>/ergando          the core: API, web UI, MongoDB (docker/Dockerfile, target runtime)
+#   ghcr.io/<owner>/ergando-runner   the sandbox runner beside the core (target runner, Sysbox)
+#   ghcr.io/<owner>/ergando-all      core, MongoDB and sandboxes in one container (target all, Sysbox)
+#   @jungherz-de/ergando             the remote CLI on npm, with provenance (npm run cli:pack)
+#   compose.yaml                     deploy/compose.yaml as a file of the release, once its images
+#                                    are out: .../releases/latest/download/compose.yaml is the latest release's
+#   https://ergando.dev              the website from the release's tag (pages.yml), once the
+#                                    images and the npm package are out
+#
+# Every image is built for linux/amd64 and linux/arm64, natively on both
+# kinds of hosted runner, without a cache (nothing another run left behind
+# goes into an image), and tagged with the version (0.12.0), its minor line
+# (0.12) and, from 1.0 on, its major (1); `latest` moves with every release
+# that is not a pre-release, and the website with it. A pre-release
+# (v0.12.0-rc.1) gets only its own tag on GHCR and the dist-tag `next` on npm.
+# Started by hand without npm, the website stays as it is (start the workflow
+# Website by hand).
+#
+# The npm package is built in a job without an OIDC token. The job that
+# publishes it gets the token and the packed package, nothing else: no
+# checkout, no dependencies, the npm of a fixed Node.js release.
+#
+# Before the first release, once:
+# - npm: a repository secret NPM_TOKEN, a granular access token of npmjs.com
+#   with read and write access to the scope @jungherz-de. The first version
+#   goes out through this workflow with it: npm allows a trusted publisher only
+#   for a package that exists, and `npm publish` by hand fails, because the
+#   package asks for provenance (publishConfig), which only a run here can
+#   give. Then set up the trusted publisher on npmjs.com (@jungherz-de/ergando
+#   → Settings → Trusted Publisher → GitHub Actions: organisation JUNGHERZ,
+#   repository ergando, workflow release.yml) and delete the secret.
+#   Provenance needs a public repository.
+# - GHCR: the first push creates the three packages as private; make them
+#   public under the organisation's Packages → Package settings.
+# - The website: see pages.yml.
+# - The hosted arm64 runners (ubuntu-24.04-arm) are free for public
+#   repositories only.
+
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to publish (again), e.g. v0.12.0
+        type: string
+        required: true
+      latest:
+        description: Move the images' latest tag (and npm's) to this release, and the website
+        type: boolean
+        default: false
+      npm:
+        description: Publish the npm package too
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Version and tags
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      latest: ${{ steps.meta.outputs.latest }}
+      npm_tag: ${{ steps.meta.outputs.npm_tag }}
+    steps:
+      - name: Release tag
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$EVENT" = release ]; then TAG="$RELEASE_TAG"; else TAG="$INPUT_TAG"; fi
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::Release tag '$TAG' is not vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-PRERELEASE"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+      - name: Version and tags
+        id: meta
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          EVENT: ${{ github.event_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+          INPUT_LATEST: ${{ inputs.latest }}
+        run: |
+          VERSION="${TAG#v}"
+          PKG="$(node -p 'require("./package.json").version')"
+          if [ "$VERSION" != "$PKG" ]; then
+            echo "::error::Tag $TAG does not match the version $PKG in package.json"
+            exit 1
+          fi
+          case "$VERSION" in *-*) PRE=true ;; *) PRE=false ;; esac
+          if [ "$PRE" = true ] || [ "$PRERELEASE" = true ]; then
+            LATEST=false
+          elif [ "$EVENT" = release ]; then
+            LATEST=true
+          else
+            LATEST="$INPUT_LATEST"
+          fi
+          if [ "$LATEST" = true ]; then
+            NPM_TAG=latest
+          elif [ "$PRE" = true ] || [ "$PRERELEASE" = true ]; then
+            NPM_TAG=next
+          else
+            NPM_TAG=previous
+          fi
+          {
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+            echo "latest=$LATEST"
+            echo "npm_tag=$NPM_TAG"
+          } >> "$GITHUB_OUTPUT"
+          echo "Release $TAG: version $VERSION, latest $LATEST, npm dist-tag $NPM_TAG" >> "$GITHUB_STEP_SUMMARY"
+
+  check:
+    name: Checks
+    needs: prepare
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: refs/tags/${{ needs.prepare.outputs.tag }}
+
+  image:
+    name: Image ${{ matrix.image.name }} (${{ matrix.platform.arch }})
+    needs: [prepare, check]
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        image:
+          - name: ergando
+            target: runtime
+            description: "The Ergando core: API and web UI with a built-in MongoDB"
+          - name: ergando-runner
+            target: runner
+            description: "The Ergando sandbox runner: the agents' sandboxes beside the core under Sysbox"
+          - name: ergando-all
+            target: all
+            description: "Ergando in one container with MongoDB and the agents' sandboxes under Sysbox"
+        platform:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          persist-credentials: false
+      - name: Image name and revision
+        id: name
+        env:
+          OWNER: ${{ github.repository_owner }}
+          IMAGE: ${{ matrix.image.name }}
+        run: |
+          echo "repo=ghcr.io/${OWNER,,}/$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: ${{ matrix.image.target }}
+          platforms: linux/${{ matrix.platform.arch }}
+          labels: |
+            org.opencontainers.image.title=${{ matrix.image.name }}
+            org.opencontainers.image.description=${{ matrix.image.description }}
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+            org.opencontainers.image.revision=${{ steps.name.outputs.revision }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.url=https://ergando.dev
+            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}/tree/main/docs
+            org.opencontainers.image.licenses=FSL-1.1-ALv2
+            org.opencontainers.image.vendor=Jungherz GmbH
+          outputs: type=image,name=${{ steps.name.outputs.repo }},push-by-digest=true,name-canonical=true,push=true
+          provenance: mode=max
+          sbom: true
+      - name: Keep the digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.image.name }}-${{ matrix.platform.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  manifest:
+    name: Tags of ${{ matrix.image.name }}
+    needs: [prepare, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        image:
+          - name: ergando
+            description: "The Ergando core: API and web UI with a built-in MongoDB"
+          - name: ergando-runner
+            description: "The Ergando sandbox runner: the agents' sandboxes beside the core under Sysbox"
+          - name: ergando-all
+            description: "Ergando in one container with MongoDB and the agents' sandboxes under Sysbox"
+    steps:
+      # The two digests of this image by their full names: digest-ergando-* would take those of
+      # ergando-runner and ergando-all as well
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digest-${{ matrix.image.name }}-{amd64,arm64}
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: One image for both platforms, with its tags
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          OWNER: ${{ github.repository_owner }}
+          IMAGE: ${{ matrix.image.name }}
+          DESCRIPTION: ${{ matrix.image.description }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          LATEST: ${{ needs.prepare.outputs.latest }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          REPO="ghcr.io/${OWNER,,}/$IMAGE"
+          TAGS=(--tag "$REPO:$VERSION")
+          case "$VERSION" in
+            *-*) ;;
+            *)
+              MAJOR="${VERSION%%.*}"
+              REST="${VERSION#*.}"
+              MINOR="${REST%%.*}"
+              TAGS+=(--tag "$REPO:$MAJOR.$MINOR")
+              if [ "$MAJOR" != 0 ]; then TAGS+=(--tag "$REPO:$MAJOR"); fi
+              ;;
+          esac
+          if [ "$LATEST" = true ]; then TAGS+=(--tag "$REPO:latest"); fi
+          SOURCES=()
+          for digest in *; do SOURCES+=("$REPO@sha256:$digest"); done
+          if [ "${#SOURCES[@]}" -ne 2 ]; then
+            echo "::error::Expected a digest for amd64 and one for arm64, found ${#SOURCES[@]}"
+            exit 1
+          fi
+          docker buildx imagetools create "${TAGS[@]}" \
+            --annotation "index:org.opencontainers.image.description=$DESCRIPTION" \
+            --annotation "index:org.opencontainers.image.source=$SOURCE" \
+            --annotation "index:org.opencontainers.image.licenses=FSL-1.1-ALv2" \
+            --annotation "index:org.opencontainers.image.version=$VERSION" \
+            "${SOURCES[@]}"
+          docker buildx imagetools inspect "$REPO:$VERSION"
+          printf '%s\n' "${TAGS[@]}" | grep -v -- '^--tag$' | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+
+  # Once the images are out, so that .../releases/latest/download/compose.yaml
+  # never names images that are not there yet (until then the latest release has
+  # no compose.yaml, and the download fails instead)
+  compose:
+    name: compose.yaml as a file of the release
+    needs: [prepare, manifest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # the release's files
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          persist-credentials: false
+      - name: Attach deploy/compose.yaml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$TAG" deploy/compose.yaml --clobber --repo "$GITHUB_REPOSITORY"
+
+  # Built without an OIDC token; install scripts of the dependencies do not run
+  # (esbuild finds its binary in its platform's package)
+  npm:
+    name: npm package
+    needs: [prepare, check]
+    if: github.event_name == 'release' || inputs.npm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ needs.prepare.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Assemble the package
+        run: npm run cli:pack
+      - name: Pack it
+        run: |
+          mkdir -p "$RUNNER_TEMP/npm"
+          npm pack ./dist/npm/cli --ignore-scripts --pack-destination "$RUNNER_TEMP/npm"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/npm/*.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  npm-publish:
+    name: npm package, published
+    needs: [prepare, npm]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write # trusted publishing (OIDC) and provenance
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/npm
+      # The npm that comes with this Node.js release; nothing is installed.
+      # Trusted publishing needs npm 11.5.1 or later.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.11.0
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: npm version
+        run: |
+          NPM_VERSION="$(npm --version)"
+          echo "npm $NPM_VERSION"
+          if ! printf '%s\n' 11.5.1 "$NPM_VERSION" | sort -C -V; then
+            echo "::error::npm $NPM_VERSION cannot use trusted publishing (11.5.1 or later)"
+            exit 1
+          fi
+      # The first version goes out with the secret NPM_TOKEN: npm allows a trusted
+      # publisher only for a package that exists, and by hand the provenance the
+      # package asks for cannot be had. A run for a release whose version is on npm
+      # already, such as one by hand, ends on exactly that one error.
+      - name: Publish
+        working-directory: ${{ runner.temp }}/npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TAG: ${{ needs.prepare.outputs.npm_tag }}
+        run: |
+          set -- ./*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "::error::Expected one packed package, found: $*"
+            exit 1
+          fi
+          set +e
+          OUTPUT="$(npm publish "$1" --access public --provenance --tag "$NPM_TAG" 2>&1)"
+          STATUS=$?
+          printf '%s\n' "$OUTPUT"
+          if [ $STATUS -ne 0 ]; then
+            if printf '%s' "$OUTPUT" | grep -qi "cannot publish over the previously published versions"; then
+              echo "::notice::This version of @jungherz-de/ergando is on npm already: nothing to publish."
+              exit 0
+            fi
+            exit $STATUS
+          fi
+
+  # The website follows `latest`: built from this release's tag once its images
+  # and its npm package are out (not while the repository is private)
+  website:
+    name: Website
+    needs: [prepare, manifest, npm-publish]
+    if: needs.prepare.outputs.latest == 'true' && !github.event.repository.private
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
