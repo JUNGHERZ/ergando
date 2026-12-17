@@ -51,7 +51,7 @@ test("npm-Paket der Remote-CLI: Name, Version und Lizenz von Ergando, bin, keine
   // npm's provenance compares the repository with the one the workflow runs in
   assert.equal(pkg.repository?.url, "git+https://github.com/JUNGHERZ/ergando.git");
   assert.equal(pkg.repository?.directory, "packages/cli");
-  assert.deepEqual(pkg.publishConfig, { access: "public", provenance: true });
+  assert.deepEqual(pkg.publishConfig, { access: "public" });
   for (const { to } of CLI_PACKAGE_FILES) assert.ok(statSync(join(out, to)).size > 0, to);
   assert.ok((statSync(join(out, "bin/ergando.mjs")).mode & 0o111) !== 0, "bin/ergando.mjs ist nicht ausführbar");
   const bin = readFileSync(join(out, "bin/ergando.mjs"), "utf8");

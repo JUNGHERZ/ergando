@@ -28,15 +28,17 @@
 # checkout, no dependencies, the npm of a fixed Node.js release.
 #
 # Before the first release, once:
-# - npm: a repository secret NPM_TOKEN, a granular access token of npmjs.com
-#   with read and write access to the scope @jungherz-de. The first version
-#   goes out through this workflow with it: npm allows a trusted publisher only
-#   for a package that exists, and `npm publish` by hand fails, because the
-#   package asks for provenance (publishConfig), which only a run here can
-#   give. Then set up the trusted publisher on npmjs.com (@jungherz-de/ergando
-#   → Settings → Trusted Publisher → GitHub Actions: organisation JUNGHERZ,
-#   repository ergando, workflow release.yml) and delete the secret.
-#   Provenance needs a public repository.
+# - npm: trusted publishing (OIDC), without a token or a secret; npm adds the
+#   provenance itself, from a public repository. npm takes a trusted publisher
+#   only for a package that exists, so the first version is published by hand:
+#   `npm run cli:pack`, then `npm publish ./dist/npm/cli --access public` with
+#   an npm account that may publish to @jungherz-de (two-factor
+#   authentication). Shortly before the next release, set up the trusted
+#   publisher on npmjs.com (@jungherz-de/ergando → Settings → Trusted
+#   Publisher → GitHub Actions: organisation JUNGHERZ, repository ergando,
+#   workflow release.yml) and allow direct publishing there: a new one allows
+#   only staged publishing, and one that publishes nothing within two days
+#   lapses. A run for a version that is on npm already publishes nothing.
 # - GHCR: the first push creates the three packages as private; make them
 #   public under the organisation's Packages → Package settings.
 # - The website: see pages.yml.
@@ -370,23 +372,29 @@ jobs:
             echo "::error::npm $NPM_VERSION cannot use trusted publishing (11.5.1 or later)"
             exit 1
           fi
-      # The first version goes out with the secret NPM_TOKEN: npm allows a trusted
-      # publisher only for a package that exists, and by hand the provenance the
-      # package asks for cannot be had. A run for a release whose version is on npm
-      # already, such as one by hand, ends on exactly that one error.
+      # Trusted publishing: npm takes the run's OIDC token instead of a token of
+      # its own and adds the provenance itself. A version that is on npm already,
+      # such as the first one, which goes out by hand (npm takes a trusted publisher
+      # only for a package that exists), is left as it is: asked of the registry
+      # without signing in, because setup-node puts a placeholder token in .npmrc
+      # that a read with npm would send along.
       - name: Publish
         working-directory: ${{ runner.temp }}/npm
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TAG: ${{ needs.prepare.outputs.npm_tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -- ./*.tgz
           if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
             echo "::error::Expected one packed package, found: $*"
             exit 1
           fi
+          if curl -fs -o /dev/null "https://registry.npmjs.org/@jungherz-de/ergando/$VERSION"; then
+            echo "::notice::@jungherz-de/ergando $VERSION is on npm already: nothing to publish."
+            exit 0
+          fi
           set +e
-          OUTPUT="$(npm publish "$1" --access public --provenance --tag "$NPM_TAG" 2>&1)"
+          OUTPUT="$(npm publish "$1" --access public --tag "$NPM_TAG" 2>&1)"
           STATUS=$?
           printf '%s\n' "$OUTPUT"
           if [ $STATUS -ne 0 ]; then

@@ -120,7 +120,7 @@ test("Release: die Images ohne geteilten Cache, nichts eines anderen Laufs geht 
   for (const key of ["cache-from", "cache-to"]) assert.equal(build.with?.[key], undefined, `${key}: ${String(build.with?.[key])}`);
 });
 
-test("Release: das npm-Paket ohne OIDC-Token gebaut, veröffentlicht nur das gepackte Paket mit Provenienz", () => {
+test("Release: das npm-Paket ohne OIDC-Token gebaut, veröffentlicht nur das gepackte Paket über Trusted Publishing, ohne Token", () => {
   const build = release.jobs.npm!;
   assert.deepEqual(build.permissions, { contents: "read" });
   assert.match(runsOf(build), /npm ci --ignore-scripts\b/);
@@ -137,12 +137,16 @@ test("Release: das npm-Paket ohne OIDC-Token gebaut, veröffentlicht nur das gep
   assert.equal(stepOf(publish, "actions/setup-node")?.with?.["package-manager-cache"], false);
   assert.doesNotMatch(runsOf(publish), /\bnpm (?:ci|install|i)\b|npx /);
   const step = publish.steps?.find((s) => s.run?.includes("npm publish"));
-  assert.match(step?.run ?? "", /npm publish "\$1" --access public --provenance --tag "\$NPM_TAG"/);
-  // The first version goes out with this secret; after it, trusted publishing
-  assert.equal(step?.env?.NODE_AUTH_TOKEN, "${{ secrets.NPM_TOKEN }}");
-  const template = JSON.parse(readFileSync(CLI_TEMPLATE, "utf8")) as { name: string; publishConfig?: { provenance?: boolean } };
+  assert.match(step?.run ?? "", /npm publish "\$1" --access public --tag "\$NPM_TAG"/);
+  // Trusted publishing only: no token in the job, npm adds the provenance itself
+  assert.equal(step?.env?.NODE_AUTH_TOKEN, undefined);
+  assert.doesNotMatch(JSON.stringify(publish), /secrets\./);
+  // A version on npm already (the first one goes out by hand) is asked of the registry without signing in
+  assert.ok((step?.run ?? "").includes('curl -fs -o /dev/null "https://registry.npmjs.org/@jungherz-de/ergando/$VERSION"'), "keine Prüfung, ob die Version schon auf npm liegt");
+  const template = JSON.parse(readFileSync(CLI_TEMPLATE, "utf8")) as { name: string; publishConfig?: { access?: string; provenance?: boolean } };
   assert.equal(template.name, "@jungherz-de/ergando");
-  assert.equal(template.publishConfig?.provenance, true);
+  // Asking for provenance in publishConfig would keep the first version from going out by hand
+  assert.deepEqual(template.publishConfig, { access: "public" });
 });
 
 test("Release: deploy/compose.yaml als Datei jedes Releases, die READMEs holen sie von dort", () => {
