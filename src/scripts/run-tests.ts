@@ -19,7 +19,9 @@ try {
   // through this process
   const child = spawn(process.execPath, ["--test", ...(files.length > 0 ? files : ["dist/**/*.test.js"])], {
     stdio: "inherit",
-    env: { ...process.env, MONGO_TEST_URI: rs.getUri() },
+    // Without colours: tests compare the remote CLI's output as text, and picocolors turns colours on wherever CI is
+    // set (as on GitHub Actions), even into a pipe
+    env: { ...process.env, NO_COLOR: "1", MONGO_TEST_URI: rs.getUri() },
     detached: true,
   });
   const signalTests = (signal: NodeJS.Signals): void => {
