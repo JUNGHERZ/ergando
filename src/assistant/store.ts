@@ -139,6 +139,40 @@ export interface HistoryMessage {
   content: unknown;
 }
 
+/**
+ * Leaves every thinking block out of the history, all of them (the API allows leaving out all of them, never one
+ * from the middle). A turn that was only thinking goes whole: the API joins the person's turns around it.
+ * True when there was one.
+ */
+export function stripThinking(history: HistoryMessage[]): boolean {
+  let changed = false;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const message = history[i]!;
+    if (message.role !== "assistant" || !Array.isArray(message.content)) continue;
+    const blocks = message.content as Array<{ type?: unknown } | null>;
+    const kept = blocks.filter((b) => b?.type !== "thinking" && b?.type !== "redacted_thinking");
+    if (kept.length === blocks.length) continue;
+    changed = true;
+    if (kept.length === 0) history.splice(i, 1);
+    else message.content = kept;
+  }
+  return changed;
+}
+
+/**
+ * A history's JSON text without its thinking: an edited earlier turn makes every later thinking block one the API
+ * refuses, and a thinking block may repeat the words that were taken out
+ */
+function withoutThinking(text: string): string {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (!Array.isArray(parsed)) return text;
+    return stripThinking(parsed as HistoryMessage[]) ? JSON.stringify(parsed) : text;
+  } catch {
+    return text;
+  }
+}
+
 /** What the dry runs the assistant ran cost (agents.dryrun): their model turns, tokens and cost, apart from its own */
 export interface DryrunUsage {
   /** Dry runs that ran */
@@ -238,6 +272,12 @@ export interface ConversationDoc {
   /** Outcomes of proposals the model has not read yet, each as a data block */
   pending: string[];
   model?: { provider: string; model: string };
+  /**
+   * The system prompt and tools the thinking in `history` was produced under (SHA-256). The API checks each
+   * thinking block against the prompt and tools of its request and refuses it under others, so a message under
+   * changed ones (a new Ergando version, other rights) first leaves that thinking out of the history for good.
+   */
+  prefix?: string;
   usage: Usage;
   /** While a message is worked on: another one waits (409) */
   busy_until?: Date | null;
@@ -430,6 +470,7 @@ export class AssistantStore {
           pending: doc.pending,
           usage: doc.usage,
           ...(doc.model ? { model: doc.model } : {}),
+          ...(doc.prefix ? { prefix: doc.prefix } : {}),
           ...(free ? { busy_until: null, busy_by: null } : {}),
         },
         // The outcomes this message folded in; any set apart meanwhile stay for the next one
@@ -469,7 +510,13 @@ export class AssistantStore {
         const doc = tries === 0 ? first : await this.conversations.findOne({ _id: first._id });
         if (!doc) break;
         const taken = Boolean(doc.busy_until && doc.busy_until > new Date());
-        const next = { title: edit(doc.title), entries: editStrings(doc.entries, edit), history: edit(doc.history), pending: doc.pending.map(edit) };
+        const edited = edit(doc.history);
+        const next = {
+          title: edit(doc.title),
+          entries: editStrings(doc.entries, edit),
+          history: edited === doc.history ? edited : withoutThinking(edited),
+          pending: doc.pending.map(edit),
+        };
         const same = next.title === doc.title && next.entries === doc.entries && next.history === doc.history && next.pending.every((p, i) => p === doc.pending[i]);
         if (same || opts.dryRun) {
           if (!same) changed += 1;

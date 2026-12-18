@@ -6,7 +6,7 @@
 // message — where the person is in the web UI, the language, the time — goes
 // into the person's turn, never into the system prompt.
 
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { toolName, type Operation } from "../api/catalog.js";
 import { HANDBOOK_ORDER } from "../core/handbook.js";
 import { VERSION } from "../core/version.js";
@@ -73,6 +73,14 @@ export function cutText(text: string, max = TOOL_RESULT_MAX_BYTES): string {
   const kept = Buffer.from(text, "utf8").subarray(0, max - Buffer.byteLength(note, "utf8")).toString("utf8");
   // A character cut in two becomes U+FFFD at the end: dropped
   return kept.replace(/�+$/, "") + note;
+}
+
+/**
+ * What a conversation's thinking is bound to: its system prompt and tools as sent (SHA-256). The API checks every
+ * thinking block of the history against these and refuses it once they changed (a new version, other rights).
+ */
+export function prefixOf(system: string, tools: readonly ModelTool[]): string {
+  return createHash("sha256").update(JSON.stringify({ system, tools })).digest("hex");
 }
 
 let cached: string | undefined;

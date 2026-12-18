@@ -8888,3 +8888,24 @@ test("Der Assistent eines Tokens der Gruppe sued bei 1440 px, dunkel, Englisch: 
     UI_DIR,
     { ERGANDO_MCP_ALLOW_LOCAL: "true" },
   ));
+
+test("Assistent am Desktop, hell, Deutsch: scheitert das Modell, steht sein Grund einmal im Gespräch, nicht noch einmal unter dem Feld", () =>
+  withUi({ viewport: { width: 1440, height: 900 }, locale: "de-DE", colorScheme: "light" }, async (page, base, rt) => {
+    const store = new AssistantStore((rt.store as MongoStateStore).connection().db);
+    const failing: ModelCaller = () => Promise.reject(Object.assign(new Error("Der Anbieter ist gerade nicht erreichbar"), { status: 529 }));
+    rt.assistant = new AssistantService({ store, resolve: () => ({ ok: true, provider: "", model: "fake-model", call: failing }), maxTokens: 8000 });
+
+    await signIn(page, base);
+    await heading(page, "Übersicht").waitFor();
+    await page.locator(".e-head").getByRole("button", { name: "Den Assistenten fragen" }).click();
+    const sheet = page.locator("ah-assistant-sheet");
+    const field = sheet.getByRole("textbox", { name: "Nachricht an den Assistenten" });
+    await field.fill("was macht der wetter agent?");
+    await sheet.getByRole("button", { name: "Senden" }).click();
+    await sheet.getByText("Das Modell hat nicht geantwortet: Der Anbieter ist gerade nicht erreichbar").waitFor();
+    // The answer of the request has come and been looked at: nothing works on the message any more
+    await sheet.locator(".e-as-working").waitFor({ state: "detached" });
+    assert.equal(await sheet.locator(".e-as-notice").count(), 1, "ein Hinweis, nicht zwei");
+    assert.equal(await sheet.getByText("Das Modell des Assistenten ist gescheitert", { exact: false }).count(), 0);
+    await assertNoRawKeys(page);
+  }));

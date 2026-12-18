@@ -4,6 +4,13 @@ All notable changes to Ergando are documented in this file. The format follows [
 
 ## [Unreleased]
 
+## [1.0.1] – 2026-12-18
+
+### Fixed
+
+- **The assistant after an update:** a conversation begun before an update failed with every new message (`400 … Invalid signature in thinking block`), because the model's thinking in its history was bound to the system prompt and tools of the earlier version. A conversation now remembers which prompt and tools its thinking came from; a message under others (a new version, other rights) first takes the thinking out of the history for good, and a request the API still refuses while the history holds thinking is asked once more without it. What was said stays. A redaction that changes a conversation takes its thinking out too.
+- **One error line:** when the assistant's model failed, the web UI showed its reason twice, once in the conversation and once under the message field; now once.
+
 ## [1.0.0] – 2026-12-17
 
 The first public release. Ergando is a self-hosted platform for AI agents: they work on mail, webhooks, schedules, Notion pages and runs started by hand, each in a sandbox of its own, and everything is operated over MCP, REST, a remote CLI and a web UI.

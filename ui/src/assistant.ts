@@ -852,8 +852,12 @@ export const AssistantSheetView = define<AssistantSheet>({
         statusLoad = null;
       }
       const lost = !(err instanceof ApiError) || err.status === 504 || err.status === 524 || err.status === 408;
-      host.error = lost ? "" : message(err);
+      const why = lost ? "" : message(err);
       await follow(host, id);
+      // A failed model leaves its notice in the conversation: its words once, not again under the field
+      const conv = host.conversation;
+      const noted = err instanceof ApiError && err.status === 502 && conv?.id === id && conv.entries.slice(host.sentAt).some((e) => e.kind === "notice" && e.code === "model_failed");
+      host.error = noted ? "" : why;
     } finally {
       host.sending = "";
       changedSince(host, host.sentAt);

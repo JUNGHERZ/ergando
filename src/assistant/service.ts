@@ -37,13 +37,14 @@ import type { AssistantModel } from "./model.js";
 import { judge, whyText, type Verdict } from "./guard.js";
 import { operationOf, toolPolicy } from "./policy.js";
 import { inReach } from "../api/group-access.js";
-import { assistantTools, contextLine, cutText, dataBlock, systemPrompt, toolSchema } from "./prompt.js";
+import { assistantTools, contextLine, cutText, dataBlock, prefixOf, systemPrompt, toolSchema } from "./prompt.js";
 import {
   addDryrun,
   addUsage,
   decidedEntries,
   decide,
   emptyUsage,
+  stripThinking,
   type Decided,
   type AssistantStore,
   type AssistantTotals,
@@ -415,6 +416,14 @@ export class AssistantService {
     const message = input.message ?? "";
     // The operations this caller may call at all (a token limited to groups not those of the whole tenant)
     const tools: ModelTool[] = assistantTools(operations.filter((o) => doorOf(o, ctx.caller) === "ok"));
+    const system = systemPrompt();
+    // The thinking in the history fits only the prompt and tools it came from: under others (a new version,
+    // other rights) the API refuses it, so it leaves the history for good, saved with this message
+    const prefix = prefixOf(system, tools);
+    if (doc.prefix !== prefix) {
+      stripThinking(history);
+      doc.prefix = prefix;
+    }
     const text = `${contextLine({ place: input.place, locale: ctx.locale, now: start, tz: input.tz })}\n\n${message}`;
     appendUser(history, [...doc.pending.map((note) => ({ type: "text", text: note })), { type: "text", text }]);
     doc.pending = [];
@@ -438,6 +447,8 @@ export class AssistantService {
     let limitHit = false;
     const replies: string[] = [];
     let failure: OpError | undefined;
+    // The history went without its thinking after a refused request: once per message
+    let stripped = false;
     const notice = (code: Extract<Entry, { kind: "notice" }>["code"], reason?: string): void => {
       doc.entries.push({ id: this.entryId(), at: this.now().toISOString(), kind: "notice", code, ...(reason ? { reason } : {}) });
     };
@@ -458,7 +469,7 @@ export class AssistantService {
         turn = await model.call(
           {
             model: model.model,
-            system: systemPrompt(),
+            system,
             tools,
             messages: history,
             maxTokens: Math.min(this.deps.maxTokens, ASK_MAX_TOKENS),
@@ -468,6 +479,13 @@ export class AssistantService {
           { signal: AbortSignal.timeout(left) },
         );
       } catch (err) {
+        // A request the API refused (400) while the history holds thinking: a thinking block it no longer takes
+        // (produced under another account or connection) fails every later message the same way, so the history
+        // goes on without its thinking, for good, and the turn is asked once more
+        if (!stripped && (err as { status?: unknown } | null)?.status === 400 && stripThinking(history)) {
+          stripped = true;
+          continue;
+        }
         const reason = say(ctx.locale, textOf(err));
         notice("model_failed", reason);
         failure = OpError.translated(502, "assistant_model_failed", ctx.locale, "error.assistant_model_failed", { reason });
