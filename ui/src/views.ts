@@ -311,7 +311,7 @@ function drySheet(host: AgentsHost) {
   const off = agent ? !agent.enabled || Boolean(agent.pausedReason) : false;
   // "Womit?" for an agent with a trigger on a manual source
   const manual = agent ? takesInput(agent.triggers, host.sourceKinds) : false;
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     class="e-dry-sheet"
     placement="end"
     dismissible
@@ -810,7 +810,7 @@ function agentModals(host: AgentsHost) {
   const { pausing, pauseReason, deleting, deleteTriggers, deleteVersions, deleteRuns, busy, copying, copyName } = host;
   // The copy's dialog is there only while it is open: its field would make a second one beside the pause's reason
   return html`${copying !== ""
-      ? html`<glk-modal close-label="${t("common.close")}"
+      ? html`<glk-modal
         open
         title="${t("agents.copy_title", { name: copying })}"
         onglk-close=${(h: AgentsHost) => {
@@ -845,7 +845,7 @@ function agentModals(host: AgentsHost) {
       </glk-modal>`
       : ""}
 
-      <glk-modal close-label="${t("common.close")}"
+      <glk-modal
         open="${pausing !== ""}"
         title="${t("agents.pause_title", { name: pausing })}"
         onglk-close=${(h: AgentsHost) => {
@@ -867,7 +867,7 @@ function agentModals(host: AgentsHost) {
         </div>
       </glk-modal>
 
-      <glk-modal close-label="${t("common.close")}"
+      <glk-modal
         open="${deleting !== ""}"
         title="${t("agents.delete_title", { name: deleting })}"
         onglk-close=${(h: AgentsHost) => {

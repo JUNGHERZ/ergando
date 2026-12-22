@@ -89,21 +89,6 @@ export function colLabel(k: ColKey): string {
 
 export const DENSITY_PADDING: Record<Density, string> = { compact: "5px 10px", normal: "9px 10px", high: "14px 10px" };
 
-/** What a sortable list says while an entry is moved (a column, a trigger card), in the page's language (GlassKit speaks English by default) */
-export function sortMessages() {
-  type At = { label: string; position: number; size: number; container: string };
-  return {
-    roleDescription: t("runs.sort_role"),
-    instructions: t("runs.sort_instructions"),
-    pickedUp: ({ label, position, size }: At) => t("runs.sort_picked", { label, position, size }),
-    moved: ({ position, size }: At) => t("runs.sort_moved", { position, size }),
-    into: ({ container, position, size }: At) => t("runs.sort_into", { container, position, size }),
-    onto: ({ container }: At) => t("runs.sort_onto", { container }),
-    dropped: ({ label }: At) => t("runs.sort_dropped", { label }),
-    cancelled: ({ label, position, size }: At) => t("runs.sort_cancelled", { label, position, size }),
-  };
-}
-
 // ---------- Cells ----------
 
 /**
@@ -374,7 +359,7 @@ export function columnsSheet<H extends ColumnsSheetHost>(host: H) {
   const p = host.prefs;
   const shown = p.order.filter((k) => !p.hidden.includes(k)).length;
   const densities = (["compact", "normal", "high"] as const).map((d) => ({ value: d, label: t(`runs.density_${d}`) }));
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     placement="end"
     modeless
     dismissible
@@ -402,7 +387,6 @@ export function columnsSheet<H extends ColumnsSheetHost>(host: H) {
         <glk-list
           sortable
           handle="start"
-          messages="${sortMessages()}"
           aria-label="${t("runs.cols_title")}"
           onglk-sort=${(h: H, e: CustomEvent<{ from: { index: number }; to: { index: number } }>) => {
             // The page orders from its state: the element leaves the DOM to the render

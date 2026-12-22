@@ -2,7 +2,7 @@
 
 # Ergando web UI
 
-The web UI is the graphical user interface — built with [GlassKit-Elements](https://github.com/JUNGHERZ/GlassKit-Elements) 1.44 (glassmorphism web components) and **only Hybrids** (https://hybrids.js.org/) as the framework. The Fastify server itself serves it under `/ui/`, and it uses the [Fastify API](API.md).
+The web UI is the graphical user interface — built with [GlassKit-Elements](https://github.com/JUNGHERZ/GlassKit-Elements) 1.45 (glassmorphism web components) and **only Hybrids** (https://hybrids.js.org/) as the framework. The Fastify server itself serves it under `/ui/`, and it uses the [Fastify API](API.md).
 
 ## Build
 
@@ -12,7 +12,7 @@ npm run ui:build   # esbuild bundle ui/dist/app.js + glasskit.min.css into the u
 
 In the Docker image this runs during the build (`RUN npm run ui:build && npm run build`, see `docker/Dockerfile`).
 
-`npm run ui:check` checks the types of the web UI, including the completeness of the German catalog; `npm run check` includes it. `src/i18n/catalogs.test.ts` is part of `npm test`: for the server and for the web UI, both catalogs have the same keys, every German text names the placeholders of its English one, and every plural has both forms. `npm run test:ui` is the smoke test: it builds both bundles, starts a server with a test database per case and goes through the web UI in Chromium (Playwright): signing in, the five places, the tabs of the runs, the language in the account menu, then every place at work (creating an agent, triggers, dry run, a run with a file, runs with the sheet, the overview with its filters, Blocks, Connections), on the desktop and on the phone, light and dark, in German and in English, and nowhere may a catalog key stand instead of a text. If Playwright's own Chromium is missing, the test takes the installed Chrome with a throwaway profile. It is not part of `npm test`.
+`npm run ui:check` checks the types of the web UI, including the completeness of the German catalog; `npm run check` includes it. `src/i18n/catalogs.test.ts` is part of `npm test`: for the server and for the web UI, both catalogs have the same keys, every German text names the placeholders of its English one, and every plural has both forms. `npm run test:ui` is the smoke test: it builds both bundles, starts a server with a test database per case and goes through the web UI in Chromium (Playwright), in four parts side by side: signing in, the five places, the tabs of the runs, the language in the account menu, then every place at work (creating an agent, triggers, dry run, a run with a file, runs with the sheet, the overview with its filters, Blocks, Connections), on the desktop and on the phone, light and dark, in German and in English, and nowhere may a catalog key stand instead of a text. If Playwright's own Chromium is missing, the test takes the installed Chrome with a throwaway profile. It is not part of `npm test`.
 
 ## Login
 
@@ -75,10 +75,11 @@ The head of every place has "Assistant" beside the "?" (`glk-button size="sm aut
 ## Appearance and language
 
 - **Theme:** `glk-theme-toggle mode="auto"` — Auto follows the system; a press switches to the theme the system is not showing right now. The choice is stored under `glk-theme` in the browser; `ui/boot.js` sets it before the first paint (a script of its own, because the CSP allows no inline script).
-- **Surface:** glass as the default; “Opaque surfaces” in the account menu sets `data-surface="solid"` on `<html>`, stored per device (`ergando.surface`).
+- **Surface:** glass as the default. Where the system asks for less transparency (macOS “Reduce transparency”, Windows “Transparency effects” off) and the browser passes that on (`prefers-reduced-transparency`: Chrome and Edge do, Safari and Firefox do not, as of December 2026), the surfaces are opaque without anyone choosing it. “Opaque surfaces” in the account menu decides for this device and holds against the system's wish: it sets `data-surface="solid"` or `"glass"` on `<html>`, stored as `ergando.surface`.
 - **Density:** from 1100 px `data-density="compact"`, below that the standard density for fingers.
 - **Accent:** GlassKit's orange with the AA recipe from GlassKit's SKILL.md: filled surfaces (`--gl-btn-primary-bg`, `--gl-color-primary-fill`) are darkened for white text, and in the light theme accent text uses `--gl-color-primary-on-surface` (`ui/ergando.css`).
 - **Language:** German and English. `ui/src/i18n/` with `en.ts` (the base, holds every key), `de.ts` (TypeScript enforces completeness) and `index.ts` (`t(key, params)`, placeholders `{name}`, plurals through `count` with `_one`/`_other`, falling back to English). The language is the stored choice (`ergando.locale`), else the browser's, else English; switching in the account menu or on the sign-in page fires `locale-changed`, the frame redraws and `<html lang>` follows. Every request sends the language as `Accept-Language`, so the API's error hints match as well.
+- **The elements' own words:** what a GlassKit element writes itself (“Close” on a sheet, “Copy” beside a code, “Remove example.com” on a chip, the pages of a table, what a screen reader hears while a card is moved) stands in the catalogs too, under `gk.` and GlassKit's own key, and `ui/src/i18n/element-words.ts` sets it once for all elements (`setWords()`); they follow `<html lang>`. An attribute such as `select-all-label` stays only where one element says something else. `src/ui/element-words.test.ts` compares the catalogs with GlassKit's list, so a new version that brings words along fails there instead of showing English on a German page.
 
 ## Notifications
 

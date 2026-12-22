@@ -464,8 +464,6 @@ function blocks(list: readonly Block[], tight = false): unknown[] {
           class="e-as-code"
           caption="${b.lang ? b.lang.toUpperCase() : t("assist.code")}"
           copy
-          copy-label="${t("hb.copy")}"
-          copied-label="${t("hb.copied")}"
           language="${b.lang.toLowerCase()}"
           max-height="320px"
           text="${b.text}"
@@ -914,7 +912,6 @@ export const AssistantSheetView = define<AssistantSheet>({
     const model = modelText(conv?.model ?? (host.status?.available ? host.status : null));
     return html`<glk-sheet
       class="e-as-sheet"
-      close-label="${t("common.close")}"
       placement="end"
       dismissible
       initial-focus="panel"

@@ -1,4 +1,4 @@
-/* Ergando · the frame of the web UI over GlassKit 1.44.
+/* Ergando · the frame of the web UI over GlassKit 1.45.
    Controls come from GlassKit; here are the accent recipe, the layout of the
    frame and the few classes of the views. Colours only through --gl-* tokens,
    so light, dark and opaque surfaces all hold. */
@@ -556,6 +556,10 @@ ah-app {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* The sandbox's card is no column with a gap: its hints bring their own distance to what stands above them */
+ah-agent-sandbox glk-card > glk-status {
+  margin-top: 12px;
+}
 .e-diff {
   font: 12.5px/1.6 var(--gl-font-family-mono, ui-monospace, monospace);
   border: 1px solid var(--gl-border-subtle);
@@ -622,13 +626,6 @@ ah-app {
   .ah-cols.e-ver {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-/* GlassKit draws icons on primary buttons filled (stroke-width 0); the line
-   icons of this UI (fill="none") keep their strokes there */
-glk-button[variant="primary"] svg[fill="none"] {
-  fill: none;
-  stroke-width: 2px;
 }
 
 /* ---------- Agent form: sections, fields, check ---------- */
@@ -1817,14 +1814,6 @@ ah-view-agent > .e-panes > .e-pane--main ah-agent-triggers {
 /* A view without panes (the overview) scrolls in its own place below the head */
 .e-main--rail > .e-view {
   overflow-y: auto;
-}
-/* A pane's body holds what is positioned in it, as GlassKit's sheet and dialog bodies do since 1.44.4 (its split
-   body does not; GlassKit asks a scrolling pane of one's own to be position: relative). The input over a toggle's
-   track or a checkbox's box is absolutely positioned and took the pane, which does not scroll, as its containing
-   block: when the body scrolled, the track went along and the input stayed behind, so a click on what lay there then
-   switched the toggle (scrolled 120px down a source, a click into its folder field switched the source off) */
-.glass-split__body {
-  position: relative;
 }
 .e-main--rail .e-panes {
   grid-template-rows: minmax(0, 1fr);

@@ -667,8 +667,7 @@ function tableStrings(cols: ColKey[], beside: boolean, narrow: boolean): Templat
   const sum = (k: ColKey) => `<th${numClass(k)}>`;
   const list = [
     // Beside a run the table has its compact columns, which still fit as a table in 560px; elsewhere cards below 760px
-    `<glk-table class="${narrow ? "e-runs-narrow" : ""}" list-below="${beside ? "560px" : "760px"}" sticky-first selectable select-label="`,
-    '" select-all-label="',
+    `<glk-table class="${narrow ? "e-runs-narrow" : ""}" list-below="${beside ? "560px" : "760px"}" sticky-first selectable select-all-label="`,
     '" sort="',
     '" direction="',
     '" selected="',
@@ -715,7 +714,6 @@ function table(host: RunsHost) {
       cols.map((k) => (k === "nr" ? nrCell(r) : cell(r, k, statusBadge))),
     );
   const values: unknown[] = [
-    t("runs.select_row"),
     t("runs.select_all"),
     host.sortKey,
     host.sortDir,
@@ -776,7 +774,7 @@ function bulkModal(host: RunsHost) {
   const close = (h: RunsHost): void => {
     h.confirmBulk = false;
   };
-  return html`<glk-modal close-label="${t("common.close")}" open="${host.confirmBulk}" title="${t("runs.sel_cancel_title", { count: host.selected.length })}" onglk-close=${close}>
+  return html`<glk-modal open="${host.confirmBulk}" title="${t("runs.sel_cancel_title", { count: host.selected.length })}" onglk-close=${close}>
     <p>${t("runs.sel_cancel_text")}</p>
     <div slot="actions">
       <button class="glass-modal__action" type="button" onclick=${close}>${t("runs.cancel_keep")}</button>
@@ -804,11 +802,6 @@ function pager(host: RunsHost) {
     total="${total}"
     page-sizes="25,50,100"
     label="${t("runs.pages")}"
-    range-label="${t("runs.pager_range")}"
-    prev-label="${t("runs.pager_prev")}"
-    next-label="${t("runs.pager_next")}"
-    page-label="${t("runs.pager_page")}"
-    size-label="${t("runs.pager_size")}"
     onglk-page-change=${(h: RunsHost, e: CustomEvent<{ page: number }>) => {
       // The pager moves once the rows are there
       e.preventDefault();
@@ -919,7 +912,7 @@ function cancelModal(host: RunsHost, r: RunRow) {
   const close = (h: RunsHost): void => {
     h.confirmCancel = false;
   };
-  return html`<glk-modal close-label="${t("common.close")}" open="${host.confirmCancel}" title="${t("runs.cancel_title")}" onglk-close=${close}>
+  return html`<glk-modal open="${host.confirmCancel}" title="${t("runs.cancel_title")}" onglk-close=${close}>
     <p>${t("runs.cancel_text")}</p>
     <div slot="actions">
       <button class="glass-modal__action" type="button" onclick=${close}>${t("runs.cancel_keep")}</button>
@@ -987,7 +980,7 @@ function resolveModal(host: RunsHost, r: RunRow) {
     h.confirmResolve = false;
     h.resolveError = "";
   };
-  return html`<glk-modal close-label="${t("common.close")}" open="${host.confirmResolve}" title="${t("run.resolve_title", { id: r.escalation_id ?? 0 })}" onglk-close=${close}>
+  return html`<glk-modal open="${host.confirmResolve}" title="${t("run.resolve_title", { id: r.escalation_id ?? 0 })}" onglk-close=${close}>
     <glk-textarea
       label="${t("inbox.resolve_note")}"
       rows="3"
@@ -1153,7 +1146,7 @@ function runSheet(host: RunsHost) {
   const r = d?.run;
   const shown = d ? shownRows(host) : [];
   const event = d && host.eventAt >= 0 ? shown[host.eventAt] : undefined;
-  return html`<glk-sheet class="e-run-sheet" close-label="${t("common.close")}"
+  return html`<glk-sheet class="e-run-sheet"
     placement="end"
     modeless
     dismissible

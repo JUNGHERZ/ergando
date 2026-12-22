@@ -18,7 +18,6 @@ import type { FilterKey } from "./runs-table.js";
 import { agentState } from "./views.js";
 import { runState } from "./run-state.js";
 import { tile } from "./panes.js";
-import { monthLabels } from "./month-words.js";
 
 /** The number of the newest load per view and kind: an answer to an older one is dropped */
 const loads = new WeakMap<HTMLElement, Record<string, number>>();
@@ -375,7 +374,6 @@ function month(host: OverviewHost) {
     switch-hidden
     label="${t("overview.month")}"
     items="${JSON.stringify(items)}"
-    labels="${monthLabels()}"
     onglk-month=${(h: OverviewHost, e: CustomEvent<{ month: string; from: string; to: string }>) => {
       // Another month: its runs, for the days its grid shows
       h.monthRange = { month: e.detail.month, from: e.detail.from, to: e.detail.to };

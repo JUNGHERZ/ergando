@@ -146,7 +146,6 @@ export function dryInput<H extends HTMLElement & DryState>(host: H, opts: { manu
           <glk-file-picker
             label="${t("run.drop")}"
             hint="${t("run.drop_hint")}"
-            choose-label="${t("run.choose")}"
             state="${host.dryReading ? "busy" : ""}"
             disabled="${opts.busy}"
             onglk-change=${(h: H, e: CustomEvent<{ file: File }>) => addFile(h, e.target as HTMLElement & { reset(): void }, e.detail.file)}
@@ -189,7 +188,7 @@ function steps(it: DryItem) {
   if (labels.length === 0) return "";
   const end = it.status === "escalated" ? "escalated" : it.status === "error" ? "error" : it.status === "skipped" ? "skipped" : "ok";
   const items = [...labels.slice(-7), t(`run.end_${end}` as MessageKey)].map((label) => ({ label, state: "done" }));
-  return html`<glk-steps class="e-run-steps" label="${t("dry.steps")}" done-label="${t("run.step_done")}" steps="${JSON.stringify(items)}"></glk-steps>`;
+  return html`<glk-steps class="e-run-steps" label="${t("dry.steps")}" steps="${JSON.stringify(items)}"></glk-steps>`;
 }
 
 /** A row's badge: what a changing tool would have done is only logged; anything else ran (it changes nothing); the model's answer has none */

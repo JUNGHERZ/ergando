@@ -773,7 +773,7 @@ function storeSheet(host: MemHost) {
   // A new store with a name in use would replace that store's description, which goes into its agents' prompts
   const taken = !known && host.stores.some((s) => s.name === host.storeName);
   const badRetention = host.storeOwnRetention && (bounded(host.storeKeep, KEEP_MAX) === null || bounded(host.storeDays, DAYS_MAX) === null);
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     placement="end"
     dismissible
     title="${known ? t("mem.settings_title") : t("mem.new_store")}"
@@ -837,7 +837,7 @@ function revertModal(host: MemHost) {
   const close = (h: MemHost): void => {
     h.reverting = undefined;
   };
-  return html`<glk-modal close-label="${t("common.close")}" open="${Boolean(r)}" title="${r ? t("mem.revert_title", { version: r.version }) : ""}" onglk-close=${close}>
+  return html`<glk-modal open="${Boolean(r)}" title="${r ? t("mem.revert_title", { version: r.version }) : ""}" onglk-close=${close}>
     <p>${r ? t("mem.revert_text", { current: r.expected, path: `${r.store}/${r.path}` }) : ""}</p>
     <div slot="actions">
       <button class="glass-modal__action" type="button" onclick=${close}>${t("common.cancel")}</button>
@@ -855,7 +855,7 @@ function redactModal(host: MemHost) {
   };
   const lines = alsoLines(r?.also ?? "");
   const alsoOk = alsoValid(lines);
-  return html`<glk-modal close-label="${t("common.close")}" open="${Boolean(r)}" title="${r ? t("mem.redact_title", { version: r.version, path: r.path }) : ""}" onglk-close=${close}>
+  return html`<glk-modal open="${Boolean(r)}" title="${r ? t("mem.redact_title", { version: r.version, path: r.path }) : ""}" onglk-close=${close}>
     <p>${t("mem.redact_text")}</p>
     <glk-textarea
       label="${t("mem.redact_reason")}"
@@ -940,7 +940,7 @@ function compactModal(host: MemHost) {
         ...res.files.map((f) => t("mem.compact_file_whole", { path: f.path, count: f.versions })),
       ]
     : [];
-  return html`<glk-modal close-label="${t("common.close")}" open="${Boolean(c)}" title="${c ? t("mem.compact_title", { name: c.store }) : ""}" onglk-close=${close}>
+  return html`<glk-modal open="${Boolean(c)}" title="${c ? t("mem.compact_title", { name: c.store }) : ""}" onglk-close=${close}>
     <p>${s ? retentionText(s.retention) : ""}</p>
     ${!res
       ? html`<p class="ah-muted">${t("mem.compact_looking")}</p>`
@@ -1012,7 +1012,7 @@ function editSheet(host: MemHost) {
   const bad = Boolean(ed?.fresh) && (ed?.path ?? "") !== "" && !validMemoryPath(ed?.path ?? "");
   // A new file at a path in use would only meet "name the version you change": the sheet says it before
   const inUse = Boolean(ed?.fresh) && !bad && (host.files[host.store] ?? []).some((f) => f.path === ed?.path);
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     placement="end"
     dismissible
     title="${ed?.fresh ? t("mem.new_file") : t("mem.edit")}"
@@ -1392,7 +1392,7 @@ export const BlocksMemory = define<MemHost>({
       { list: true, label: t("mem.stores") },
     )}
     ${main(host)} ${aside(host)} ${storeSheet(host)} ${editSheet(host)} ${revertModal(host)} ${redactModal(host)} ${compactModal(host)}
-    <glk-modal close-label="${t("common.close")}"
+    <glk-modal
       open="${Boolean(host.deleting)}"
       title="${t("mem.delete_title", { path: host.deleting ? `${host.deleting.store}/${host.deleting.path}` : "" })}"
       onglk-close=${(h: MemHost) => {

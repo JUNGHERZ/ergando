@@ -228,7 +228,7 @@ function steps(r: RunRow, list: Turn[]) {
   const open = isOpen(runState(r));
   const items = shown.map((x, k) => ({ label: stepLabel(x), state: open && k === shown.length - 1 ? "current" : "done" }));
   if (!open) items.push({ label: t(`run.end_${runState(r)}` as MessageKey), state: "done" });
-  return html`<glk-steps class="e-run-steps" label="${t("run.steps")}" done-label="${t("run.step_done")}" steps="${JSON.stringify(items)}"></glk-steps>`;
+  return html`<glk-steps class="e-run-steps" label="${t("run.steps")}" steps="${JSON.stringify(items)}"></glk-steps>`;
 }
 
 /** Where a running run is now: its turn, its tool, since when */

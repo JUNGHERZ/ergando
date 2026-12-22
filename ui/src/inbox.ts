@@ -359,7 +359,7 @@ function decisionPane(host: InboxHost) {
 /** The one chosen, in a sheet (narrower than 900px) */
 function decisionSheet(host: InboxHost) {
   const { run, esc } = chosenOf(host);
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     placement="bottom"
     dismissible
     title="${run ? `${runNo(run)} · ${run.agent || run.skill}` : esc ? t("inbox.esc_no", { id: esc.id }) : ""}"

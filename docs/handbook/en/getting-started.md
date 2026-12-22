@@ -24,7 +24,7 @@ Ergando has five places: "Overview", "Agents", "Runs", "Blocks" and "Connections
 - Each page has a head in one line: the title, what it counts (for example "3 agents · 3 active"), the tabs of the place, the dot "Live connected" and the main action, such as "New agent" or "Start a run".
 - On "Runs" a badge counts what waits for you, for example "2 waiting for you".
 - Where a model can run it, "Assistant" sits beside the "?" in each head: ask it about Ergando, or have it create an agent and try it in a dry run. Above the runs and the agents, "Filter with a sentence" filters the list. See [Assistant](assistant.md).
-- At the bottom of the rail are the theme switch ("Light", "Dark", "Auto") and the account menu with "Language", "Opaque surfaces", "Install app" and "Sign out". With the bar at the bottom, both sit in the head of the overview.
+- At the bottom of the rail are the theme switch ("Light", "Dark", "Auto") and the account menu with "Language", "Opaque surfaces", "Install app" and "Sign out". With the bar at the bottom, both sit in the head of the overview. As long as you have not switched "Opaque surfaces" on or off yourself, Ergando follows your system: if it asks for less transparency and your browser passes that on (Chrome and Edge do, Safari and Firefox do not), the surfaces are opaque.
 - If the live connection breaks, the dot says "Not connected". The list of runs then says which state it shows and offers "Connect now".
 
 Places with a list show it on the left, the chosen item in the middle and a test, version or "Today" on the right. On a phone each opened item is a page of its own; "Back to the list" leads back.

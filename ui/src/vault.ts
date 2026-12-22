@@ -353,7 +353,7 @@ function openVault(host: VaultHost): void {
 
 function vaultSheet(host: VaultHost) {
   const bad = host.vaultName !== "" && !NAME_RE.test(host.vaultName);
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     placement="end"
     dismissible
     title="${t("vault.new")}"
@@ -490,7 +490,6 @@ export function secretField<H extends HTMLElement>(opts: {
     label="${opts.label}"
     type="${asRef ? "text" : "password"}"
     reveal
-    reveal-label="${t("vault.show_input")}"
     autocomplete="new-password"
     value="${asRef ? String(opts.value) : opts.typed}"
     hint="${opts.error || (opts.keyIssue && !asRef ? opts.keyIssue : opts.hint)}"
@@ -632,7 +631,7 @@ export function valueSheet<H extends HTMLElement>(opts: {
   const envOk = !env || envProblems(env, opts.twinOf?.(env.secret_name, tg?.fresh ? opts.name : (tg?.name ?? "")) ?? "").ok;
   const ready = Boolean(tg) && opts.value !== "" && !wrongValue && envOk && (!tg?.fresh || (opts.name !== "" && !bad && !taken));
   const kinds = opts.envKinds ? (["secret", "static_bearer", "environment_variable"] as const) : (["secret", "static_bearer"] as const);
-  return html`<glk-sheet close-label="${t("common.close")}" placement="end" dismissible title="${tg?.fresh ? t("vault.new_entry") : t("vault.set_value")}" open="${Boolean(tg)}" onglk-close=${opts.onClose}>
+  return html`<glk-sheet placement="end" dismissible title="${tg?.fresh ? t("vault.new_entry") : t("vault.set_value")}" open="${Boolean(tg)}" onglk-close=${opts.onClose}>
     <span slot="subtitle">${tg ? `${tg.vault} / ${tg.fresh ? opts.name || "…" : tg.name}` : ""}</span>
     ${tg
       ? html`<div class="e-stack">
@@ -664,7 +663,6 @@ export function valueSheet<H extends HTMLElement>(opts: {
             label="${t("vault.new_value")}"
             type="password"
             reveal
-            reveal-label="${t("vault.show_input")}"
             autocomplete="new-password"
             value="${opts.value}"
             hint="${wrongValue || (env ? t("vault.value_env_hint", { min: ENV_VALUE_MIN }) : t("vault.value_hint"))}"
@@ -816,7 +814,7 @@ export const BlocksVault = define<VaultHost>({
         h.value = "";
       },
     })}
-    <glk-modal close-label="${t("common.close")}"
+    <glk-modal
       open="${Boolean(host.archiving)}"
       title="${host.archiving?.name ? t("vault.archive_entry_title", { ref: `${host.archiving.vault}/${host.archiving.name}` }) : t("vault.archive_title", { name: host.archiving?.vault ?? "" })}"
       onglk-close=${(h: VaultHost) => {

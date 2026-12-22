@@ -251,7 +251,7 @@ function openNew(host: HooksHost): void {
 
 function newSheet(host: HooksHost) {
   const d = host.draft;
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     placement="end"
     dismissible
     title="${host.made ? t("hooks.made_title") : t("hooks.new")}"
@@ -442,7 +442,7 @@ export const ConnHooks = define<HooksHost>({
       { list: true, label: t("hooks.title") },
     )}
     ${detail(host)} ${newSheet(host)}
-    <glk-modal close-label="${t("common.close")}"
+    <glk-modal
       open="${Boolean(host.deleting)}"
       title="${t("hooks.delete_title", { host: host.deleting ? hostOf(host.deleting.url) : "" })}"
       onglk-close=${(h: HooksHost) => {

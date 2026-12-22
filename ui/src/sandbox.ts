@@ -143,7 +143,7 @@ function treeItems(host: SandboxHost, dir: string, selected: string): unknown {
 function filesSheet(host: SandboxHost) {
   const f = host.file;
   const root = host.dirs[HOME];
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     placement="end"
     dismissible
     title="${t("sb.files_title")}"
@@ -508,7 +508,7 @@ export default define<SandboxHost>({
         )}
       </glk-card>
       ${box || host.filesOpen ? filesSheet(host) : ""}
-      <glk-modal close-label="${t("common.close")}"
+      <glk-modal
         open="${Boolean(host.deleting)}"
         title="${t("sb.delete_title")}"
         onglk-close=${(h: SandboxHost) => {
@@ -521,7 +521,7 @@ export default define<SandboxHost>({
           <button class="glass-modal__action glass-modal__action--danger" type="button" onclick=${(h: SandboxHost) => void h.confirmDelete()}>${t("sb.delete")}</button>
         </div>
       </glk-modal>
-      <glk-modal close-label="${t("common.close")}"
+      <glk-modal
         open="${Boolean(host.resetting)}"
         title="${t("sb.reset_title")}"
         onglk-close=${(h: SandboxHost) => {
@@ -534,7 +534,7 @@ export default define<SandboxHost>({
           <button class="glass-modal__action glass-modal__action--danger" type="button" onclick=${(h: SandboxHost) => void h.confirmReset()}>${t("sb.reset")}</button>
         </div>
       </glk-modal>
-      <glk-modal close-label="${t("common.close")}"
+      <glk-modal
         open="${host.stopping}"
         title="${t("sb.stop_title")}"
         onglk-close=${(h: SandboxHost) => {

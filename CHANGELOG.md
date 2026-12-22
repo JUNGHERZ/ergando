@@ -4,6 +4,19 @@ All notable changes to Ergando are documented in this file. The format follows [
 
 ## [Unreleased]
 
+## [1.0.3] – 2026-12-22
+
+### Changed
+
+- **Easier to read in the dark theme:** with GlassKit 1.45 the active place in the navigation and the chosen row of a list or a tree lie on smoked glass instead of being the brightest spot of the page. The other places are stronger in both themes, and the floating bar, menus and popovers stay readable over whatever lies under them.
+- **Opaque surfaces follow the system:** where macOS or Windows is set to less transparency, the web UI turns opaque by itself, in browsers that pass the wish on (Chrome and Edge; Safari and Firefox do not). “Opaque surfaces” in the account menu still decides for the device, now in both directions.
+- **A faster test suite on macOS:** `npm test` keeps its MongoDB in memory, in a container, while Docker is up, and takes minutes instead of half an hour; `ERGANDO_TEST_DB` decides otherwise. `npm run test:ui` goes through the web UI in four parts side by side.
+
+### Fixed
+
+- **English words on the German page:** the copy button of a code block, what a field for addresses, hosts or folders offers while typing, and several names a screen reader reads out were English whatever the language of the web UI.
+- **Room above a hint:** on an agent's sandbox card the hint (“no sandbox tool yet”) touched the row above it.
+
 ## [1.0.2] – 2026-12-22
 
 ### Changed

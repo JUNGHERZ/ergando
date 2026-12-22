@@ -7,6 +7,7 @@
 
 import { define, html } from "hybrids";
 import "@jungherz-de/glasskit-elements";
+import "./i18n/element-words.js";
 import { connectStream, type StreamHandle } from "./stream.js";
 import { checkForUpdate, registerServiceWorker } from "./sw-update.js";
 import { install, installReady, installWay, setupInstall } from "./install.js";
@@ -74,6 +75,8 @@ const PLACES: ReadonlyArray<{ place: Exclude<Place, "handbook">; label: MessageK
 ];
 
 const SURFACE_KEY = "ergando.surface";
+/** The system asks for less transparency (macOS "Reduce transparency", Windows "Transparency effects" off) */
+const OPAQUE_WISH = matchMedia("(prefers-reduced-transparency: reduce)");
 const WIDE = matchMedia("(min-width: 1100px)");
 
 interface AppHost extends HTMLElement {
@@ -152,20 +155,22 @@ interface AppHost extends HTMLElement {
 
 // ---------- Settings per device: surface, density, layout ----------
 
-function storedSolid(): boolean {
-  try {
-    return localStorage.getItem(SURFACE_KEY) === "solid";
-  } catch {
-    return false;
-  }
+type Surface = "solid" | "glass";
+
+/**
+ * Whether the surfaces are opaque: as chosen on this device (boot.js sets a stored choice before the first frame), else
+ * as the system asks, which GlassKit follows by itself
+ */
+function isSolid(): boolean {
+  const chosen = document.documentElement.dataset.surface;
+  return chosen ? chosen === "solid" : OPAQUE_WISH.matches;
 }
 
-function applySolid(solid: boolean): void {
-  if (solid) document.documentElement.dataset.surface = "solid";
-  else delete document.documentElement.dataset.surface;
+/** Keeps the choice of this device. It holds against the system's wish too: data-surface="glass" keeps the glass */
+function chooseSurface(surface: Surface): void {
+  document.documentElement.dataset.surface = surface;
   try {
-    if (solid) localStorage.setItem(SURFACE_KEY, "solid");
-    else localStorage.removeItem(SURFACE_KEY);
+    localStorage.setItem(SURFACE_KEY, surface);
   } catch {
     // the choice holds for this page only
   }
@@ -198,13 +203,7 @@ function openRunInList(h: AppHost, run: string): void {
 // ---------- Pieces of the frame ----------
 
 function themeToggle() {
-  return html`<glk-theme-toggle
-    mode="auto"
-    label="${t("theme.label")}"
-    light-label="${t("theme.light")}"
-    dark-label="${t("theme.dark")}"
-    auto-label="${t("theme.auto")}"
-  ></glk-theme-toggle>`;
+  return html`<glk-theme-toggle mode="auto"></glk-theme-toggle>`;
 }
 
 function accountMenu(host: AppHost, placement: string) {
@@ -213,7 +212,7 @@ function accountMenu(host: AppHost, placement: string) {
     if (value === "lang:de" || value === "lang:en") setLocale(value.slice(5) as Locale);
     else if (value === "solid") {
       h.solid = !h.solid;
-      applySolid(h.solid);
+      chooseSurface(h.solid ? "solid" : "glass");
     } else if (value === "install") {
       if (h.installVia === "prompt") void install();
       else h.installHelp = true;
@@ -795,7 +794,7 @@ function installHelp(host: AppHost) {
     h.installHelp = false;
   };
   const mac = host.installVia === "mac";
-  return html`<glk-modal close-label="${t("common.close")}" open title="${t("install.title")}" onglk-close=${close}>
+  return html`<glk-modal open title="${t("install.title")}" onglk-close=${close}>
     <p>${mac ? t("install.mac_steps") : t("install.ios_steps")}</p>
     ${mac ? "" : html`<p class="e-login-note">${t("install.ios_signin")}</p>`}
     <div slot="actions">
@@ -905,7 +904,16 @@ export const App = define<AppHost>({
       return () => window.removeEventListener("locale-changed", update);
     },
   },
-  solid: storedSolid(),
+  solid: {
+    value: isSolid(),
+    connect: (host) => {
+      const update = (): void => {
+        host.solid = isSolid();
+      };
+      OPAQUE_WISH.addEventListener("change", update);
+      return () => OPAQUE_WISH.removeEventListener("change", update);
+    },
+  },
   tenant: { value: null as Tenant | null },
   myGroups: { value: [] as GroupRow[] },
   // A token that stops working (revoked, API_TOKEN changed) leads back to the sign-in
@@ -1499,7 +1507,6 @@ async function refreshRuns(host: AppHost): Promise<void> {
 
 // ---------- Start ----------
 
-applySolid(storedSolid());
 // Installing as an app: the browser's offer is caught from the start
 setupInstall();
 const boot = document.querySelector("ah-app") as AppHost | null;

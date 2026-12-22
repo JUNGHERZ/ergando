@@ -24,7 +24,7 @@ Ergando hat fünf Orte: „Übersicht“, „Agenten“, „Läufe“, „Bauste
 - Jede Seite hat einen Kopf in einer Zeile: den Titel, was er zählt (etwa „3 Agenten · 3 aktiv“), die Reiter des Orts, den Punkt „Live verbunden“ und die Hauptaktion, etwa „Neuer Agent“ oder „Lauf starten“.
 - An „Läufe“ zählt ein Zeichen, was auf dich wartet, etwa „2 warten auf dich“.
 - Wo ein Modell ihn betreiben kann, steht „Assistent“ neben dem „?“ in jedem Kopf: Frag ihn zu Ergando, oder lass ihn einen Agenten anlegen und im Trockenlauf prüfen. Über den Läufen und den Agenten filtert „Mit einem Satz filtern“ die Liste. Siehe [Assistent](assistant.md).
-- Unten in der Leiste liegen der Schalter für die Darstellung („Hell“, „Dunkel“, „Automatisch“) und das Kontomenü mit „Sprache“, „Deckende Flächen“, „App installieren“ und „Abmelden“. Mit der Leiste am unteren Rand stehen beide im Kopf der Übersicht.
+- Unten in der Leiste liegen der Schalter für die Darstellung („Hell“, „Dunkel“, „Automatisch“) und das Kontomenü mit „Sprache“, „Deckende Flächen“, „App installieren“ und „Abmelden“. Mit der Leiste am unteren Rand stehen beide im Kopf der Übersicht. Solange du „Deckende Flächen“ nicht selbst ein- oder ausgeschaltet hast, folgt Ergando deinem System: Wünscht es weniger Transparenz und gibt dein Browser das weiter (Chrome und Edge tun es, Safari und Firefox nicht), sind die Flächen deckend.
 - Reißt die Live-Verbindung ab, sagt der Punkt „Nicht verbunden“. Die Liste der Läufe nennt dann ihren Stand und bietet „Jetzt verbinden“.
 
 Orte mit einer Liste zeigen sie links, das Gewählte in der Mitte und rechts einen Test, eine Version oder „Heute“. Am Telefon ist jedes geöffnete Ding eine eigene Seite; „Zurück zur Liste“ führt zurück.

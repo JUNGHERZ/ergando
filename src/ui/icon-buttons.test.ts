@@ -5,8 +5,6 @@
 //   only one that stayed (glk-button dropped the tooltip's one frame after it connected, GlassKit-Elements#103);
 // - a glk-empty with content starts with its icon, so every empty state shows its own (before GlassKit Elements
 //   1.44.1 the line break before the action button also left the plate without even the fallback, #104);
-// - a glk-modal, and a glk-sheet with `dismissible`, names its close button in the UI's language (`close-label`),
-//   else GlassKit names it "Close" in every language;
 // - a glk-segmented with words says what it does where its options do not fit (`overflow="scroll"` or "wrap"),
 //   else the row runs past the card's edge on a phone and cuts its last options off.
 import { strict as assert } from "node:assert";
@@ -114,17 +112,6 @@ test("Leere Zustände mit Inhalt beginnen mit ihrem Symbol", () => {
       const body = end >= 0 ? rest.slice(0, end) : rest;
       // Nothing at all slotted: GlassKit's own icon. Anything else must begin with an icon.
       if (body.length > 0 && !/^\s*\$\{icon\.\w+\(/.test(body)) found.push(`${f.name}:${lineOf(f.text, m.index)}`);
-    }
-  }
-  assert.deepEqual(found, []);
-});
-
-test("Blätter und Dialoge nennen ihr × in der Sprache der Oberfläche", () => {
-  const found: string[] = [];
-  for (const f of FILES) {
-    for (const m of f.text.matchAll(/<glk-(sheet|modal)\b/g)) {
-      const tag = startTag(f.text, m.index);
-      if ((m[1] === "modal" || /\bdismissible\b/.test(tag)) && !/\bclose-label=/.test(tag)) found.push(`${f.name}:${lineOf(f.text, m.index)}`);
     }
   }
   assert.deepEqual(found, []);

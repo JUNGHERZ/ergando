@@ -148,7 +148,7 @@ export const RunStart = define<RunStartHost>({
     const { choices, chosen, files, reading, busy, loaded } = host;
     const choice = choices.find((c) => c.name === chosen);
     const total = files.reduce((n, f) => n + f.size, 0);
-    return html`<glk-sheet close-label="${t("common.close")}"
+    return html`<glk-sheet
       placement="end"
       dismissible
       title="${t("run.title")}"
@@ -188,7 +188,6 @@ export const RunStart = define<RunStartHost>({
                   <glk-file-picker
                     label="${t("run.drop")}"
                     hint="${t("run.drop_hint")}"
-                    choose-label="${t("run.choose")}"
                     state="${reading ? "busy" : ""}"
                     disabled="${busy}"
                     onglk-change=${(h: RunStartHost, e: CustomEvent<{ file: File }>) => h.addFile(e.target as HTMLElement & { reset(): void }, e.detail.file)}

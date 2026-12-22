@@ -56,7 +56,7 @@ function toDoc(row: ProviderRow): ProviderDoc {
 }
 
 function modal<H extends HTMLElement>(open: boolean, title: string, text: string, action: string, onConfirm: (h: H) => void, onClose: (h: H) => void) {
-  return html`<glk-modal close-label="${t("common.close")}" open="${open}" title="${title}" onglk-close=${onClose}>
+  return html`<glk-modal open="${open}" title="${title}" onglk-close=${onClose}>
     <p>${text}</p>
     <div slot="actions">
       <button class="glass-modal__action" type="button" onclick=${onClose}>${t("common.cancel")}</button>
@@ -489,7 +489,7 @@ function providerAside(host: ProvidersHost) {
 function newProviderSheet(host: ProvidersHost) {
   // A name in use would save over that provider (and its key): the sheet does not go on with it
   const taken = host.rows.some((r) => r.name === host.newName);
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     placement="end"
     dismissible
     title="${t("conn.new")}"
@@ -947,7 +947,6 @@ function groupSheet(host: AccessHost) {
   if (host.groupSheet === "") return "";
   const renaming = host.groupSheet === "rename";
   return html`<glk-sheet
-    close-label="${t("common.close")}"
     placement="end"
     dismissible
     title="${renaming ? t("groups.rename_title", { name: groupName(host, host.groupId) }) : t("groups.new")}"
@@ -1237,7 +1236,7 @@ export const ConnAccess = define<AccessHost>({
         <glk-status tone="info" size="sm">${t("conn.tokens_hint")}</glk-status>`,
         { label: t("conn.tokens") },
       )}
-      <glk-sheet close-label="${t("common.close")}"
+      <glk-sheet
         placement="end"
         dismissible
         title="${t("conn.token_new")}"

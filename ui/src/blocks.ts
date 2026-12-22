@@ -99,7 +99,7 @@ function defaults(kind: string): Record<string, unknown> {
 }
 
 function confirmModal<H extends HTMLElement>(open: boolean, title: string, text: string, onConfirm: (h: H) => void, onClose: (h: H) => void, action = t("blocks.delete")) {
-  return html`<glk-modal close-label="${t("common.close")}" open="${open}" title="${title}" onglk-close=${onClose}>
+  return html`<glk-modal open="${open}" title="${title}" onglk-close=${onClose}>
     <p>${text}</p>
     <div slot="actions">
       <button class="glass-modal__action" type="button" onclick=${onClose}>${t("common.cancel")}</button>
@@ -516,7 +516,7 @@ function testResult(test: SourceTest, kind: string) {
   rows.push([t("blocks.t_changed"), t("blocks.t_nothing"), ""]);
   const progress = steps.map((s) => ({ label: t(`blocks.step_${s.step}`), state: s.ok ? "done" : "current" }));
   return html`${progress.length > 0
-      ? html`<glk-steps class="e-src-steps" label="${t("blocks.t_steps")}" done-label="${t("blocks.t_done")}" steps="${JSON.stringify(progress)}"></glk-steps>`
+      ? html`<glk-steps class="e-src-steps" label="${t("blocks.t_steps")}" steps="${JSON.stringify(progress)}"></glk-steps>`
       : ""}
     <dl class="e-kv e-src-kv e-src-test">${rows.map(([k, v, ms]) => html`<dt>${k}</dt><dd>${v}</dd><dd class="e-src-ms">${ms}</dd>`)}</dl>
     <glk-code caption="${t("blocks.test_answer")}" copy wrap max-height="320px" language="json" text="${JSON.stringify(test, null, 2)}"></glk-code>`;
@@ -998,7 +998,7 @@ function newSourceSheet(host: SourcesHost) {
   const kinds = host.kinds.length ? host.kinds : KINDS.map((k) => ({ kind: k, description: "" }));
   // A name in use would save over that source (and its password): the sheet does not go on with it
   const taken = host.sources.some((s) => s.name === host.newName);
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     placement="end"
     dismissible
     title="${t("blocks.new_source")}"
@@ -2318,7 +2318,7 @@ function uploadSheet(host: SkillsHost) {
         ? `${host.uploadFor} · ${t("blocks.sub_version", { version: current(host.uploadFor) + 1 })}`
         : t("blocks.upload_sub");
   const canSave = Boolean(c && c.valid && c.changed === true && host.uploadZip && !busy);
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     class="e-upload-sheet"
     placement="end"
     dismissible
@@ -2338,8 +2338,6 @@ function uploadSheet(host: SkillsHost) {
       <glk-file-picker
         label="${t("blocks.drop")}"
         hint="${t("blocks.drop_hint")}"
-        choose-label="${t("run.choose")}"
-        retry-label="${t("blocks.another_file")}"
         accept=".zip,application/zip"
         state="${busy ? "busy" : host.uploadError ? "wrong" : host.uploadZip ? "ready" : ""}"
         message="${host.uploadError}"

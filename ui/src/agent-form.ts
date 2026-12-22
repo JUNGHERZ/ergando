@@ -1294,7 +1294,7 @@ function drySheet(host: FormHost) {
   const arm = arming(host);
   const label = arm ? t("form.save_arm") : host.name ? t("form.save_as", { version: host.started + 1 }) : t("form.create");
   const manual = takesInput(host.draft.triggers, host.dryKinds);
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     class="e-dry-sheet"
     placement="end"
     dismissible

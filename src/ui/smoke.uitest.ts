@@ -8948,3 +8948,83 @@ test("Assistent am Desktop, hell, Deutsch: scheitert das Modell, steht sein Grun
     assert.equal(await sheet.getByText("Das Modell des Assistenten ist gescheitert", { exact: false }).count(), 0);
     await assertNoRawKeys(page);
   }));
+
+test("Wörter der GlassKit-Elemente am Desktop, hell: Kopierknopf, freie Eingabe, das × eines Chips und das eines Blatts sprechen die Sprache der Oberfläche und wechseln mit ihr", () =>
+  withUi({ viewport: { width: 1440, height: 900 }, locale: "de-DE", colorScheme: "light" }, async (page, base) => {
+    const strange: string[] = [];
+    page.on("console", (m) => {
+      if (m.text().includes("setWords()")) strange.push(m.text());
+    });
+    await signIn(page, base);
+    await page.locator('glk-tab-item[label="Agenten"]').click();
+    await page.getByRole("button", { name: "Neuer Agent" }).first().click();
+    const form = page.locator("ah-agent-form");
+    // The document's excerpt beside the form can be copied
+    await form.getByRole("button", { name: /^Kopieren: agents\.create/ }).waitFor();
+    // An address that is not among the suggestions: the row that takes it, then the chip's ×
+    const to = form.getByRole("combobox", { name: "Empfänger für Weiterleitungen" });
+    await to.fill("buero@example.de");
+    await page.getByRole("option", { name: "„buero@example.de“ hinzufügen" }).waitFor();
+    await to.press("Enter");
+    await form.getByRole("button", { name: "buero@example.de entfernen" }).waitFor();
+    // The other language: the elements on the page follow, the draft stays
+    await page.locator("#account-pill").click();
+    await page.locator('glk-menu-item[value="lang:en"]').click();
+    await heading(page, "Agents").waitFor();
+    // (a chip shows its × while its field has the focus)
+    await form.getByRole("combobox", { name: "Recipients for forwarding" }).click();
+    await form.getByRole("button", { name: "Remove buero@example.de" }).waitFor();
+    await form.getByRole("button", { name: /^Copy: agents\.create/ }).waitFor();
+    assert.equal(await form.getByRole("button", { name: /entfernen$|^Kopieren/ }).count(), 0, "nichts bleibt deutsch");
+    // The × of a sheet
+    await page.locator(".e-head").getByRole("button", { name: "Handbook" }).click();
+    const close = page.locator("ah-handbook-sheet glk-sheet").getByRole("button", { name: "Close", exact: true });
+    await close.click();
+    await sheetClosed(page, "ah-handbook-sheet glk-sheet");
+    assert.deepEqual(strange, [], "GlassKit kennt jedes gesetzte Wort");
+    await assertNoRawKeys(page);
+  }));
+
+test("Deckende Flächen am Desktop, dunkel, Deutsch: ohne Wahl wie das System es wünscht, danach gilt die Wahl dieses Geräts, auch nach dem Neuladen", () =>
+  withUi({ viewport: { width: 1440, height: 900 }, locale: "de-DE", colorScheme: "dark" }, async (page, base) => {
+    const cdp = await page.context().newCDPSession(page);
+    const wish = (value: "reduce" | "no-preference") =>
+      cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }, { name: "prefers-reduced-transparency", value }] });
+    /** The blur behind every pane: 0 where the surfaces are opaque */
+    const blur = () =>
+      page.evaluate(() => {
+        const g = globalThis as unknown as { document: { documentElement: unknown }; getComputedStyle(el: unknown): { getPropertyValue(name: string): string } };
+        return parseFloat(g.getComputedStyle(g.document.documentElement).getPropertyValue("--gl-blur"));
+      });
+    const menu = () => page.locator("#account-pill").click();
+    /** "Opaque surfaces" in the open account menu: ticked or not */
+    const opaque = (ticked: boolean) => page.locator(`glk-menu-item[value="solid"]${ticked ? "[checked]" : ":not([checked])"}`);
+
+    await signIn(page, base);
+    await heading(page, "Übersicht").waitFor();
+    assert.ok((await blur()) > 0, "Glas ist der Standard");
+    await menu();
+    await opaque(false).waitFor();
+    await page.keyboard.press("Escape");
+
+    // The system asks for less transparency: opaque without a choice, and the menu says so
+    await wish("reduce");
+    assert.equal(await blur(), 0, "deckend, wie das System es wünscht");
+    assert.equal(await html(page, "surface"), null, "nichts gewählt");
+    await menu();
+    // Switched off here: this device keeps the glass
+    await opaque(true).click();
+    assert.equal(await html(page, "surface"), "glass");
+    assert.ok((await blur()) > 0, "die Wahl gilt vor dem Wunsch des Systems");
+    await page.reload();
+    await heading(page, "Übersicht").waitFor();
+    assert.ok((await blur()) > 0, "auch nach dem Neuladen");
+
+    // And the other way round: opaque by choice while the system asks for nothing
+    await menu();
+    await opaque(false).click();
+    await wish("no-preference");
+    assert.equal(await html(page, "surface"), "solid");
+    assert.equal(await blur(), 0);
+    await assertNoRawKeys(page);
+  }));

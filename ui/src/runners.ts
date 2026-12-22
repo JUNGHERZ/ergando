@@ -454,7 +454,7 @@ function sheet(host: RunnersHost) {
       error="${Boolean(issueAt(host, field))}"
       onglk-input=${(h: RunnersHost, e: Event) => edit(h, { [field]: valueOf(e).trim().toLowerCase() })}
     ></glk-input>`;
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     placement="end"
     dismissible
     title="${host.editing ? t("runner.edit") : t("runner.new")}"
@@ -802,7 +802,7 @@ export const ConnRunners = define<RunnersHost>({
         h.secretValue = "";
       },
     })}
-    <glk-modal close-label="${t("common.close")}"
+    <glk-modal
       open="${Boolean(host.deleting)}"
       title="${t("runner.delete_title", { name: host.deleting?.name ?? "" })}"
       onglk-close=${(h: RunnersHost) => {

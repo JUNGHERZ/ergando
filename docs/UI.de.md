@@ -2,7 +2,7 @@
 
 # Ergando Web-UI
 
-Die Web-UI ist die grafische Bedienoberfläche — gebaut mit [GlassKit-Elements](https://github.com/JUNGHERZ/GlassKit-Elements) 1.44 (Glassmorphism-Web-Components) und **ausschließlich Hybrids** (https://hybrids.js.org/) als Framework. Sie wird vom Fastify-Server selbst unter `/ui/` ausgeliefert und nutzt die [Fastify-API](API.de.md).
+Die Web-UI ist die grafische Bedienoberfläche — gebaut mit [GlassKit-Elements](https://github.com/JUNGHERZ/GlassKit-Elements) 1.45 (Glassmorphism-Web-Components) und **ausschließlich Hybrids** (https://hybrids.js.org/) als Framework. Sie wird vom Fastify-Server selbst unter `/ui/` ausgeliefert und nutzt die [Fastify-API](API.de.md).
 
 ## Build
 
@@ -12,7 +12,7 @@ npm run ui:build   # esbuild-Bundle ui/dist/app.js + glasskit.min.css ins ui/-Ve
 
 Im Docker-Image läuft das im Build (`RUN npm run ui:build && npm run build`, siehe `docker/Dockerfile`).
 
-`npm run ui:check` prüft die Typen der Oberfläche, auch die Vollständigkeit des deutschen Katalogs; `npm run check` schließt es ein. Zu `npm test` gehört `src/i18n/catalogs.test.ts`: Für Server und Oberfläche haben beide Kataloge dieselben Schlüssel, jeder deutsche Text nennt die Platzhalter seines englischen, und jede Mehrzahl hat beide Formen. `npm run test:ui` ist der Rauchtest: Er baut beide Bundles, startet je Fall einen Server mit Testdatenbank und geht die Oberfläche in Chromium durch (Playwright): anmelden, die fünf Orte, die Reiter der Läufe, die Sprache im Kontomenü, dann jeder Ort bei der Arbeit (Agent anlegen, Trigger, Trockenlauf, Lauf mit Datei, Läufe mit Blatt, Übersicht mit ihren Filtern, Bausteine, Anbindungen), am Desktop und am Telefon, hell und dunkel, auf Deutsch und auf Englisch, und nirgends darf ein Katalogschlüssel statt eines Textes stehen. Fehlt Playwrights eigenes Chromium, nimmt der Test das installierte Chrome mit einem Wegwerf-Profil. Er gehört nicht zu `npm test`.
+`npm run ui:check` prüft die Typen der Oberfläche, auch die Vollständigkeit des deutschen Katalogs; `npm run check` schließt es ein. Zu `npm test` gehört `src/i18n/catalogs.test.ts`: Für Server und Oberfläche haben beide Kataloge dieselben Schlüssel, jeder deutsche Text nennt die Platzhalter seines englischen, und jede Mehrzahl hat beide Formen. `npm run test:ui` ist der Rauchtest: Er baut beide Bundles, startet je Fall einen Server mit Testdatenbank und geht die Oberfläche in Chromium durch (Playwright), in vier Teilen nebeneinander: anmelden, die fünf Orte, die Reiter der Läufe, die Sprache im Kontomenü, dann jeder Ort bei der Arbeit (Agent anlegen, Trigger, Trockenlauf, Lauf mit Datei, Läufe mit Blatt, Übersicht mit ihren Filtern, Bausteine, Anbindungen), am Desktop und am Telefon, hell und dunkel, auf Deutsch und auf Englisch, und nirgends darf ein Katalogschlüssel statt eines Textes stehen. Fehlt Playwrights eigenes Chromium, nimmt der Test das installierte Chrome mit einem Wegwerf-Profil. Er gehört nicht zu `npm test`.
 
 ## Login
 
@@ -75,10 +75,11 @@ Der Kopf jedes Ortes hat „Assistent“ neben dem „?“ (`glk-button size="sm
 ## Darstellung und Sprache
 
 - **Theme:** `glk-theme-toggle mode="auto"` — Automatisch folgt dem System, ein Druck wechselt zum Thema, das das System gerade nicht zeigt. Die Wahl steht unter `glk-theme` im Browser; `ui/boot.js` setzt sie vor dem ersten Bild (ein eigenes Skript, weil die CSP kein Inline-Skript erlaubt).
-- **Fläche:** Glas als Standard, „Deckende Flächen“ im Kontomenü setzt `data-surface="solid"` auf `<html>`, je Gerät gespeichert (`ergando.surface`).
+- **Fläche:** Glas als Standard. Wünscht das System weniger Transparenz (macOS „Transparenz reduzieren“, Windows „Transparenzeffekte“ aus) und gibt der Browser das weiter (`prefers-reduced-transparency`: Chrome und Edge tun es, Safari und Firefox nicht, Stand Dezember 2026), sind die Flächen deckend, ohne dass jemand etwas wählt. „Deckende Flächen“ im Kontomenü entscheidet für dieses Gerät und gilt auch gegen den Wunsch des Systems: Es setzt `data-surface="solid"` oder `"glass"` auf `<html>`, gespeichert als `ergando.surface`.
 - **Dichte:** ab 1100 px `data-density="compact"`, darunter die Standard-Dichte für den Finger.
 - **Akzent:** das Orange von GlassKit mit dem AA-Rezept aus der GlassKit-SKILL.md: Gefüllte Flächen (`--gl-btn-primary-bg`, `--gl-color-primary-fill`) werden für weiße Schrift abgedunkelt, im hellen Theme nimmt Akzent-Text `--gl-color-primary-on-surface` (`ui/ergando.css`).
 - **Sprache:** Deutsch und Englisch. `ui/src/i18n/` mit `en.ts` (Basis, enthält jeden Schlüssel), `de.ts` (TypeScript erzwingt Vollständigkeit) und `index.ts` (`t(key, params)`, Platzhalter `{name}`, Mehrzahl über `count` mit `_one`/`_other`, Rückfall auf Englisch). Die Sprache ist die gespeicherte Wahl (`ergando.locale`), sonst die des Browsers, sonst Englisch; der Wechsel im Kontomenü oder auf der Anmeldeseite feuert `locale-changed`, der Rahmen zeichnet neu und `<html lang>` zieht mit. Jede Anfrage schickt die Sprache als `Accept-Language`, sodass auch die Fehlerhinweise der API passen.
+- **Die Wörter der Elemente:** Was ein GlassKit-Element selbst schreibt („Schließen“ am Blatt, „Kopieren“ an einem Code, „example.com entfernen“ an einem Chip, die Seiten einer Tabelle, was ein Screenreader beim Verschieben einer Karte hört), steht ebenfalls in den Katalogen, unter `gk.` und GlassKits eigenem Schlüssel, und `ui/src/i18n/element-words.ts` setzt es einmal für alle Elemente (`setWords()`); sie folgen `<html lang>`. Ein Attribut wie `select-all-label` bleibt nur, wo ein Element etwas anderes sagt. `src/ui/element-words.test.ts` vergleicht die Kataloge mit GlassKits Liste: Bringt eine neue Version Wörter mit, scheitert sie dort, statt auf einer deutschen Seite Englisch zu zeigen.
 
 ## Meldungen
 

@@ -632,7 +632,7 @@ function sheet(host: McpHost) {
   const asRef = refLike(d.bearer) || (host.secret === "" && d.bearer !== "");
   const entry = `\${vault:${groupVault(MCP_VAULT, serverGroup(host))}/mcp-${d.name || "<name>"}}`;
   const ready = d.name !== "" && !nameBad && !taken && d.url.trim() !== "" && (d.auth !== "bearer" || host.secret.trim() !== "" || isSecretRef(d.bearer));
-  return html`<glk-sheet close-label="${t("common.close")}"
+  return html`<glk-sheet
     placement="end"
     dismissible
     title="${host.editing ? t("mcp.edit") : t("mcp.new")}"
@@ -705,7 +705,6 @@ function sheet(host: McpHost) {
             label="${t("mcp.f_bearer")}"
             type="${asRef ? "text" : "password"}"
             reveal
-            reveal-label="${t("vault.show_input")}"
             autocomplete="new-password"
             value="${asRef ? d.bearer : host.secret}"
             hint="${issueAt(host, "bearer") || (host.secret && !asRef ? keyIssue(host.vaultKey) || valueIssue(host.secret.trim(), "static_bearer" as CredentialType) : "") || t("mcp.f_bearer_hint")}"
@@ -1032,7 +1031,7 @@ export const ConnMcp = define<McpHost>({
       { list: true, label: t("mcp.title") },
     )}
     ${detail(host)} ${sheet(host)}
-    <glk-modal close-label="${t("common.close")}"
+    <glk-modal
       open="${Boolean(host.deleting)}"
       title="${t("mcp.delete_title", { name: host.deleting?.name ?? "" })}"
       onglk-close=${(h: McpHost) => {

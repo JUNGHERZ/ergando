@@ -26,9 +26,9 @@ import { toast } from "./toast.js";
 import { dateTime, num, shortTime, t, type MessageKey } from "./i18n/index.js";
 import { api, type AgentInfo, type AgentMonth, type AgentSpec, type Issue, type ModelRow, type ProviderRow, type SelfSchedule, type SourceInfo, type TriggerMonth, type ValidateResult } from "./api.js";
 import { about } from "./panes.js";
-import { runNo, sortMessages } from "./runs-table.js";
+import { runNo } from "./runs-table.js";
 import { stateWord } from "./question.js";
-import { localDay, monthLabels } from "./month-words.js";
+import { localDay } from "./month-day.js";
 import { ALLOW_HOSTS_MAX } from "./egress-rules.js";
 import { hostsProblem, NETWORK_RANK, networkOf, networkWord, patternList } from "./egress-words.js";
 
@@ -387,7 +387,6 @@ function cards(host: TriggersHost) {
       sortable
       stack-below="420px"
       aria-label="${t("trig.cards")}"
-      messages="${sortMessages()}"
       onglk-sort=${(h: TriggersHost, e: CustomEvent<{ from: { index: number }; to: { index: number } }>) => {
         // The page orders from its state: the list leaves the DOM to the render, the cards glide into place
         e.preventDefault();
@@ -532,7 +531,6 @@ function month(host: TriggersHost) {
     switch-hidden
     label="${t("trig.month_label", { id: tm.trigger })}"
     items="${JSON.stringify(monthItems(tm))}"
-    labels="${monthLabels()}"
     onglk-month=${(h: TriggersHost, e: CustomEvent<{ month: string }>) => {
       // Another month: its runs and what is planned in it
       h.monthView = e.detail.month;
@@ -640,7 +638,7 @@ function endModal(host: TriggersHost) {
   const close = (h: TriggersHost): void => {
     h.ending = "";
   };
-  return html`<glk-modal close-label="${t("common.close")}" open="${Boolean(s)}" title="${t("trig.self_end_title")}" onglk-close=${close}>
+  return html`<glk-modal open="${Boolean(s)}" title="${t("trig.self_end_title")}" onglk-close=${close}>
     <p>${s ? t("trig.self_end_text", { when: scheduleWhen(s) }) : ""}</p>
     <div slot="actions">
       <button class="glass-modal__action" type="button" onclick=${close}>${t("common.cancel")}</button>

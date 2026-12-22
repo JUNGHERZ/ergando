@@ -148,7 +148,7 @@ function table<H extends HTMLElement>(b: Extract<Block, { t: "table" }>, o: Pros
 function code(b: Extract<Block, { t: "code" }>) {
   const lang = b.lang.toLowerCase();
   const caption = /^(bash|sh|shell|zsh|console)$/.test(lang) ? t("hb.terminal") : lang ? lang.toUpperCase() : "";
-  return html`<glk-code class="e-hb-code" caption="${caption}" copy copy-label="${t("hb.copy")}" copied-label="${t("hb.copied")}" language="${lang}" text="${b.text}"></glk-code>`;
+  return html`<glk-code class="e-hb-code" caption="${caption}" copy language="${lang}" text="${b.text}"></glk-code>`;
 }
 
 function list<H extends HTMLElement>(b: Extract<Block, { t: "list" }>, o: Prose<H>) {
@@ -388,7 +388,6 @@ export const HandbookSheetView = define<HandbookSheet>({
     const back = host.trail[host.trail.length - 1];
     return html`<glk-sheet
       class="e-hb-sheet"
-      close-label="${t("common.close")}"
       placement="end"
       dismissible
       initial-focus="panel"

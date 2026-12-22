@@ -52,8 +52,8 @@ The web UI (`ui/dist/app.js` and `ui/glasskit.min.css`) bundles the packages mar
 | [@hono/node-server](https://www.npmjs.com/package/@hono/node-server/v/2.1.11) | 2.1.11 | MIT |  |
 | [@isaacs/nonrecursive-glob-match](https://www.npmjs.com/package/@isaacs/nonrecursive-glob-match/v/1.1.0) | 1.1.0 | BlueOak-1.0.0 |  |
 | [@js-sdsl/ordered-map](https://www.npmjs.com/package/@js-sdsl/ordered-map/v/4.4.2) | 4.4.2 | MIT |  |
-| [@jungherz-de/glasskit](https://www.npmjs.com/package/@jungherz-de/glasskit/v/1.44.5) | 1.44.5 | MIT | UI |
-| [@jungherz-de/glasskit-elements](https://www.npmjs.com/package/@jungherz-de/glasskit-elements/v/1.44.5) | 1.44.5 | MIT | UI |
+| [@jungherz-de/glasskit](https://www.npmjs.com/package/@jungherz-de/glasskit/v/1.45.0) | 1.45.0 | MIT | UI |
+| [@jungherz-de/glasskit-elements](https://www.npmjs.com/package/@jungherz-de/glasskit-elements/v/1.45.0) | 1.45.0 | MIT | UI |
 | [@lukeed/ms](https://www.npmjs.com/package/@lukeed/ms/v/2.0.2) | 2.0.2 | MIT |  |
 | [@modelcontextprotocol/sdk](https://www.npmjs.com/package/@modelcontextprotocol/sdk/v/1.32.2) | 1.32.2 | MIT |  |
 | [@mongodb-js/saslprep](https://www.npmjs.com/package/@mongodb-js/saslprep/v/1.6.4) | 1.6.4 | MIT |  |
@@ -459,7 +459,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### @jungherz-de/glasskit 1.44.5
+### @jungherz-de/glasskit 1.45.0
 
 MIT, bundled into the UI.
 
@@ -489,7 +489,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @jungherz-de/glasskit-elements 1.44.5
+### @jungherz-de/glasskit-elements 1.45.0
 
 MIT, bundled into the UI.
 

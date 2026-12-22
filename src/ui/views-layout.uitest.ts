@@ -3,7 +3,8 @@
 // view that the shell places without the class e-view grows with its content instead, past the window's lower edge,
 // where nothing scrolls it. Measured here for every place and tab at a short window, at two widths with the rail.
 // A pane's body that scrolls takes along what is positioned in it: the input laid over a toggle's track moves with
-// the track instead of staying behind, where it would catch the clicks meant for whatever lies there then.
+// the track instead of staying behind, where it would catch the clicks meant for whatever lies there then. A hint in a
+// card keeps its distance from the rows above it.
 //
 // Not part of `npm test`, like src/ui/smoke.uitest.ts: it needs the UI bundle (npm run ui:build) and a Chromium from
 // Playwright's cache or the installed Chrome.
@@ -177,6 +178,24 @@ test("Flächen bei 1440 × 560 px: ein Körper, der scrollt, nimmt das Eingabefe
         [],
         `nach ${range} px gescrollt steht ein Eingabefeld neben seinem Kasten`,
       );
+    },
+    seedAgent,
+  ));
+
+test("Karte „Sandbox“ eines Agenten: Ihre Hinweise halten Abstand zu den Zeilen darüber und voneinander", () =>
+  withPage(
+    1440,
+    async (page) => {
+      await openAgent(page);
+      const card = page.locator("ah-agent-sandbox");
+      await card.getByText("Der Agent hat noch kein Sandbox-Werkzeug", { exact: false }).waitFor();
+      const gaps = await card.evaluate((el) => {
+        type Part = { textContent: string | null; previousElementSibling: Part | null; getBoundingClientRect(): { top: number; bottom: number } };
+        const hints = Array.from((el as unknown as { querySelectorAll(s: string): ArrayLike<Part> }).querySelectorAll("glk-status"));
+        return hints.map((h) => ({ hint: (h.textContent ?? "").trim().slice(0, 40), gap: Math.round(h.getBoundingClientRect().top - (h.previousElementSibling?.getBoundingClientRect().bottom ?? -99)) }));
+      });
+      assert.ok(gaps.length > 0);
+      assert.deepEqual(gaps.filter((g) => g.gap < 8 || g.gap > 20), [], JSON.stringify(gaps));
     },
     seedAgent,
   ));
