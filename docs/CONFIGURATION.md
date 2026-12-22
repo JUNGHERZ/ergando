@@ -156,5 +156,7 @@ Never set these in operation.
 | `ERGANDO_WEBHOOK_ALLOW_LOCAL` | `false` | Outgoing webhooks also over http and to localhost. |
 | `ERGANDO_MCP_ALLOW_LOCAL` | `false` | External MCP servers also over http and on localhost. |
 | `ERGANDO_NOTION_API_URL` | `https://api.notion.com` | Another address for Notion, for a test's fake; the integration's token goes there. |
-| `ERGANDO_TEST_DOCKER` | none | `0` skips the tests that need Docker. |
-| `MONGO_TEST_URI` | none | A running replica set for the tests. `npm test` starts one and sets it; a test file started on its own without it starts its own. |
+| `ERGANDO_TEST_DOCKER` | none | `0` skips the tests that need Docker, and `npm test` then keeps its MongoDB out of Docker too. |
+| `ERGANDO_TEST_DB` | by itself | Where the MongoDB of `npm test` and `npm run test:ui` keeps its data: `memory`, in a container of the official MongoDB image with `/data/db` in memory, or `disk`. By itself it takes memory, except on Linux (where the disk does not hold the suite up) and without Docker. |
+| `ERGANDO_TEST_PART` | none | `2/4`: a test file that can be split takes every fourth of its tests, beginning with the second. `npm run test:ui` sets it for the parts it runs side by side. |
+| `MONGO_TEST_URI` | none | A running replica set for the tests, taken as it is. Without it `npm test` starts one for the whole run and sets it; a test file started on its own starts its own. |

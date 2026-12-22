@@ -55,7 +55,10 @@ let plainPort = 0;
 /** What the upstream servers were sent */
 const seen: Array<{ host: string; authorization: string }> = [];
 
-before(async () => {
+let started: Promise<void> | undefined;
+before(() => (started = start()));
+
+async function start(): Promise<void> {
   egressCa = await MemoryCa.create("Tunnel Egress CA");
   upstreamCa = await MemoryCa.create("Tunnel Upstream CA");
   const leaf = await upstreamCa.leaf(HOST);
@@ -71,9 +74,11 @@ before(async () => {
   await new Promise<void>((r) => plain.listen(0, "127.0.0.1", r));
   upstreamPort = (upstream.address() as AddressInfo).port;
   plainPort = (plain.address() as AddressInfo).port;
-});
+}
 
 after(async () => {
+  // With none of the tests chosen (--test-name-pattern) Node does not wait for before()
+  await started;
   upstream.closeAllConnections();
   plain.closeAllConnections();
   await new Promise<void>((r) => upstream.close(() => r()));

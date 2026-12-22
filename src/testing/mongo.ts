@@ -4,10 +4,9 @@
 // it gets its own replica set here and stops it again after its last test.
 
 import { after } from "node:test";
-import type { MongoMemoryReplSet } from "mongodb-memory-server";
-import { startTestReplSet } from "./mongo-server.js";
+import { startTestMongo, type TestMongo } from "./mongo-server.js";
 
-let local: MongoMemoryReplSet | undefined;
+let local: TestMongo | undefined;
 let starting: Promise<string> | undefined;
 
 after(async () => {
@@ -20,9 +19,9 @@ after(async () => {
 export function mongoTestUri(): Promise<string> {
   const shared = process.env.MONGO_TEST_URI;
   if (shared) return Promise.resolve(shared);
-  starting ??= startTestReplSet().then((rs) => {
-    local = rs;
-    return rs.getUri();
+  starting ??= startTestMongo().then((db) => {
+    local = db;
+    return db.uri;
   });
   return starting;
 }

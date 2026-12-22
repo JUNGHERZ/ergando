@@ -25,9 +25,8 @@ import { MongoStateStore } from "../core/store-mongo.js";
 import { InboxStore } from "../core/inbox.js";
 import { FakeMailAdapter } from "../tools/mail-fake.js";
 import { mailToItem } from "../triggers/types.js";
-import type { MongoMemoryReplSet } from "mongodb-memory-server";
 import { uniqueDbName } from "../testing/mongo.js";
-import { startTestReplSet } from "../testing/mongo-server.js";
+import { startTestMongo, type TestMongo } from "../testing/mongo-server.js";
 import { seeded } from "../testing/fake-imap.js";
 import type { ModelBatchedData, ModelBatchResultData, ModelResponseData, ThreadEndedData, ThreadStartedData, ToolCallData, ToolResultData } from "../core/run-log.js";
 import { FakeAnthropic, answersIn, textAnswer, toolUse } from "../testing/fake-anthropic.js";
@@ -152,10 +151,10 @@ async function cleanup(c: Case): Promise<void> {
  * out after 2 s, so the next process waits little — the shared one of the other
  * test files keeps its 10 s.
  */
-let own: MongoMemoryReplSet | undefined;
+let own: TestMongo | undefined;
 async function crashUri(): Promise<string> {
-  own ??= await startTestReplSet(2);
-  return own.getUri();
+  own ??= await startTestMongo({ transactionLifetimeSeconds: 2 });
+  return own.uri;
 }
 after(async () => {
   await own?.stop();

@@ -7,17 +7,19 @@
 // catalogs have the same keys and placeholders checks src/i18n/catalogs.test.ts.
 //
 // Not part of `npm test`: it needs the UI bundle and a Chromium from
-// Playwright's cache. `npm run test:ui` builds both bundles and runs it.
+// Playwright's cache. `npm run test:ui` builds both bundles and runs it, in
+// four parts side by side (src/testing/parts.ts).
 
 import { strict as assert } from "node:assert";
-import test from "node:test";
+import test from "../testing/parts.js";
+import { testBrowser, UI_DIR } from "../testing/browser.js";
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import { createServer } from "node:http";
 import { createHash, randomBytes } from "node:crypto";
-import { chromium, type Browser, type BrowserContextOptions, type Locator, type Page } from "playwright";
+import type { BrowserContextOptions, Locator, Page } from "playwright";
 import { strToU8, unzipSync, zipSync } from "fflate";
 import { makeRuntime, TOKEN } from "../testing/server.js";
 import { seedRun } from "../testing/runs.js";
@@ -43,11 +45,11 @@ import { ADMIN, withTenants } from "../testing/tenants.js";
 // Runners on other nodes
 import { runnerNode, type RunnerNode } from "../testing/runner-node.js";
 
-const UI_DIR = resolve("ui");
 /** The keys of the English catalog: one of them on the page means a text is missing in both languages */
 const KEYS = [...readFileSync(join(UI_DIR, "src", "i18n", "en.ts"), "utf8").matchAll(/^\s+"([a-z_]+\.[a-z_]+)":/gm)].map((m) =>
   (m[1] ?? "").replace(/_(one|other)$/, ""),
 );
+assert.ok(KEYS.length > 100, `nur ${KEYS.length} Schlüssel im Katalog gefunden`);
 
 async function assertNoRawKeys(page: Page): Promise<void> {
   const text = await page.locator("body").innerText();
@@ -55,27 +57,9 @@ async function assertNoRawKeys(page: Page): Promise<void> {
   assert.equal(hit, undefined, `Katalogschlüssel statt Text: ${hit}`);
 }
 
-let browser: Browser;
-
-test.before(async () => {
-  assert.ok(existsSync(join(UI_DIR, "dist", "app.js")), "UI-Bundle fehlt: erst npm run ui:build");
-  assert.ok(KEYS.length > 100, `nur ${KEYS.length} Schlüssel im Katalog gefunden`);
-  try {
-    browser = await chromium.launch();
-  } catch (err) {
-    // Without Playwright's own build (npx playwright install) the installed Chrome
-    // will do; Playwright starts it with a throwaway profile
-    if (!String(err).includes("Executable doesn't exist")) throw err;
-    browser = await chromium.launch({ channel: "chrome" });
-  }
-});
-
-test.after(async () => {
-  await browser?.close();
-});
-
 /** A server on a free port with the UI from the repo, and a browser context for one test. */
 async function withUi(options: BrowserContextOptions, fn: (page: Page, base: string, rt: Runtime) => Promise<void>, uiDir = UI_DIR, env: NodeJS.ProcessEnv = {}): Promise<void> {
+  const browser = await testBrowser();
   const dir = mkdtempSync(join(tmpdir(), "ergando-ui-"));
   const rt = await makeRuntime(dir, { UI_DIR: uiDir, ...env });
   const app = await buildServer(rt);
@@ -7796,6 +7780,7 @@ test("Mandanten: das Konto-Menü nennt den Mandanten des Tokens; die Runner lies
   withTenants(
     ["acme"],
     async ({ app, tenants, call }) => {
+      const browser = await testBrowser();
       await app.listen({ port: 0, host: "127.0.0.1" });
       const base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
       await call(ADMIN, "PUT", "/api/tenants/acme", { name: "ACME GmbH" });

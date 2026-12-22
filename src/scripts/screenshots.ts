@@ -8,7 +8,7 @@
 // cards, so that the last of them, the sandbox, is whole.
 //
 // The daemon runs from an empty folder with nothing but the variables named here, so no .env and no key of this
-// machine reaches it; its MongoDB is a replica set from mongodb-memory-server's cache, as in the tests.
+// machine reaches it; its MongoDB is a replica set of its own, as in the tests.
 //
 //   npm run screenshots                                      all, into docs/assets/screenshots/
 //   node dist/scripts/screenshots.js --lang en --out <folder>  after npm run build and npm run ui:build
@@ -23,7 +23,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright";
-import { startTestReplSet } from "../testing/mongo-server.js";
+import { startTestMongo } from "../testing/mongo-server.js";
 import { FakeMailAdapter } from "../tools/mail-fake.js";
 import { dockerArch } from "../sandbox/types.js";
 import type { MailMessage } from "../core/types.js";
@@ -186,7 +186,7 @@ class Demo {
       if (!existsSync(join(ROOT, file))) throw new Error(`${file} is missing: run npm run build and npm run ui:build first`);
     }
     const scratch = mkdtempSync(join(tmpdir(), "ergando-shots-"));
-    const rs = await startTestReplSet();
+    const mongo = await startTestMongo();
     const runner = await runnerStandIn();
     const port = await freePort();
     const token = randomBytes(24).toString("base64url");
@@ -203,7 +203,7 @@ class Demo {
       HTTP_PORT: String(port),
       API_TOKEN: token,
       ERGANDO_MASTER_KEY: randomBytes(32).toString("base64"),
-      MONGO_URI: rs.getUri(),
+      MONGO_URI: mongo.uri,
       MONGO_DB: "ergando",
       // One pass at the start, then only the ones this script asks for
       POLL_INTERVAL_MS: "3600000",
@@ -217,7 +217,7 @@ class Demo {
     const daemon = spawn(process.execPath, [join(ROOT, "dist", "main.js"), "core"], { cwd: scratch, env, stdio: ["ignore", "pipe", "pipe"] });
     daemon.stdout?.pipe(out);
     daemon.stderr?.pipe(out);
-    const demo = new Demo(lang, `http://127.0.0.1:${port}`, token, daemon, async () => void (await rs.stop()), runner.close, scratch);
+    const demo = new Demo(lang, `http://127.0.0.1:${port}`, token, daemon, mongo.stop, runner.close, scratch);
     try {
       await until("the daemon", async () => (await fetch(`${demo.base}/health`)).ok);
       // The first pass takes the five demo mails

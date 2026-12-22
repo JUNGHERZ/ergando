@@ -10,36 +10,21 @@
 
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import { randomBytes } from "node:crypto";
-import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright";
+import type { BrowserContextOptions, Page } from "playwright";
+import { testBrowser, UI_DIR } from "../testing/browser.js";
 import { makeRuntime, TOKEN } from "../testing/server.js";
 import { buildServer } from "../server/app.js";
 import type { Runtime } from "../engine/runtime.js";
 import { runnerNode, type RunnerNode } from "../testing/runner-node.js";
 import type { SandboxSpec } from "../sandbox/types.js";
 
-const UI_DIR = resolve("ui");
-let browser: Browser;
-
-test.before(async () => {
-  assert.ok(existsSync(join(UI_DIR, "dist", "app.js")), "UI-Bundle fehlt: erst npm run ui:build");
-  try {
-    browser = await chromium.launch();
-  } catch (err) {
-    if (!String(err).includes("Executable doesn't exist")) throw err;
-    browser = await chromium.launch({ channel: "chrome" });
-  }
-});
-
-test.after(async () => {
-  await browser?.close();
-});
-
 async function withUi(options: BrowserContextOptions, fn: (page: Page, base: string, rt: Runtime) => Promise<void>, env: NodeJS.ProcessEnv = {}): Promise<void> {
+  const browser = await testBrowser();
   const dir = mkdtempSync(join(tmpdir(), "ergando-ui-r26-"));
   const rt = await makeRuntime(dir, { UI_DIR, ...env });
   const app = await buildServer(rt);

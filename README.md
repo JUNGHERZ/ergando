@@ -152,6 +152,8 @@ API_TOKEN=dev-token DATA_DIR=./data npm run dev   # builds UI and core, starts t
 npm run check                                      # lint and the test suite against a test MongoDB
 ```
 
+On macOS the test MongoDB runs in a container with its data in memory while Docker is up, and the suite takes minutes instead of half an hour; `ERGANDO_TEST_DB=disk` keeps it on the disk.
+
 ## 🛡️ Security
 
 1. **Tool allowlist per agent and trigger** — an agent uses only its own tools, a trigger only a subset of them.

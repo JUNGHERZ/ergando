@@ -128,7 +128,10 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   }
 }
 
-before(async () => {
+let started: Promise<void> | undefined;
+before(() => (started = start()));
+
+async function start(): Promise<void> {
   egressCa = await MemoryCa.create("Egress Test CA");
   upstreamCa = await MemoryCa.create("Upstream Test CA");
   const contexts = new Map<string, SecureContext>();
@@ -143,9 +146,11 @@ before(async () => {
   await new Promise<void>((r) => plain.listen(0, "127.0.0.1", r));
   httpsPort = (https.address() as AddressInfo).port;
   plainPort = (plain.address() as AddressInfo).port;
-});
+}
 
 after(async () => {
+  // With none of the tests chosen (--test-name-pattern) Node does not wait for before()
+  await started;
   https.closeAllConnections();
   plain.closeAllConnections();
   await new Promise<void>((r) => https.close(() => r()));

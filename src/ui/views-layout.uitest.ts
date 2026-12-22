@@ -10,30 +10,15 @@
 
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import type { AddressInfo } from "node:net";
-import { chromium, type Browser, type Page } from "playwright";
+import type { Page } from "playwright";
+import { testBrowser, UI_DIR } from "../testing/browser.js";
 import { makeRuntime, TOKEN } from "../testing/server.js";
 import { buildServer } from "../server/app.js";
-
-const UI_DIR = resolve("ui");
-let browser: Browser;
-
-test.before(async () => {
-  assert.ok(existsSync(join(UI_DIR, "dist", "app.js")), "UI-Bundle fehlt: erst npm run ui:build");
-  try {
-    browser = await chromium.launch();
-  } catch (err) {
-    if (!String(err).includes("Executable doesn't exist")) throw err;
-    browser = await chromium.launch({ channel: "chrome" });
-  }
-});
-
-test.after(async () => {
-  await browser?.close();
-});
+import type { Runtime } from "../engine/runtime.js";
 
 /** The places of the rail and the tabs in each place's head, as the German UI names them */
 const PLACES: ReadonlyArray<{ place: string; tabs: ReadonlyArray<string | RegExp> }> = [
@@ -92,22 +77,44 @@ async function fits(page: Page, where: string): Promise<void> {
   assert.ok(m.bottom <= m.window + 1, `${where} (${m.view}): die Ansicht endet bei ${m.bottom} px, unter dem Fenster (${m.window} px)`);
 }
 
+/** A signed-in page of a server of its own, with the rail and a short window */
+async function withPage(width: number, fn: (page: Page, base: string) => Promise<void>, seed: (rt: Runtime) => Promise<void> = () => Promise.resolve()): Promise<void> {
+  const browser = await testBrowser();
+  const dir = mkdtempSync(join(tmpdir(), "ergando-ui-views-"));
+  const rt = await makeRuntime(dir, { UI_DIR });
+  await seed(rt);
+  const app = await buildServer(rt);
+  await app.listen({ port: 0, host: "127.0.0.1" });
+  const base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+  const context = await browser.newContext({ viewport: { width, height: 560 }, locale: "de-DE", colorScheme: "light" });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${base}/ui/`);
+    const field = page.locator("glk-input input");
+    await field.fill(TOKEN);
+    await field.press("Enter");
+    await page.locator('glk-tab-item[label="Übersicht"]').waitFor();
+    await fn(page, base);
+  } finally {
+    await context.close();
+    await app.close();
+    await rt.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** An agent without a sandbox tool, opened from the list */
+const seedAgent = async (rt: Runtime): Promise<void> => {
+  assert.ok((await rt.agentRegistry.saveAgent({ name: "pruefer", description: "Prüft Rechnungen", tools: ["notify.log"] })).ok);
+};
+async function openAgent(page: Page): Promise<void> {
+  await page.locator('glk-tab-item[label="Agenten"]').click();
+  await page.getByRole("button", { name: "pruefer öffnen" }).first().click();
+}
+
 for (const width of [1440, 1180]) {
-  test(`Ansichten bei ${width} × 560 px mit der Leiste: jeder Ort und jeder Reiter endet im Fenster, die Seite scrollt nie als Ganzes`, async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ergando-ui-views-"));
-    const rt = await makeRuntime(dir, { UI_DIR });
-    const app = await buildServer(rt);
-    await app.listen({ port: 0, host: "127.0.0.1" });
-    const { port } = app.server.address() as AddressInfo;
-    const base = `http://127.0.0.1:${port}`;
-    const context = await browser.newContext({ viewport: { width, height: 560 }, locale: "de-DE", colorScheme: "light" });
-    try {
-      const page = await context.newPage();
-      await page.goto(`${base}/ui/`);
-      const field = page.locator("glk-input input");
-      await field.fill(TOKEN);
-      await field.press("Enter");
-      await page.locator('glk-tab-item[label="Übersicht"]').waitFor();
+  test(`Ansichten bei ${width} × 560 px mit der Leiste: jeder Ort und jeder Reiter endet im Fenster, die Seite scrollt nie als Ganzes`, () =>
+    withPage(width, async (page, base) => {
       let seen = 0;
       for (const { place, tabs } of PLACES) {
         await page.locator(`glk-tab-item[label="${place}"]`).click();
@@ -126,13 +133,7 @@ for (const width of [1440, 1180]) {
       await page.goto(`${base}/ui/?place=handbook`);
       await fits(page, "Handbuch");
       assert.equal(seen + 1, 16);
-    } finally {
-      await context.close();
-      await app.close();
-      await rt.close();
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
+    }));
 }
 
 /** The toggles and checkboxes in a scrolled body: how far each one's input stands from its box (0 while it moves along) */
@@ -147,50 +148,35 @@ interface Scroller {
   querySelectorAll(s: string): ArrayLike<Control>;
 }
 
-test("Flächen bei 1440 × 560 px: ein Körper, der scrollt, nimmt das Eingabefeld eines Schalters mit, keines bleibt zurück und fängt die Klicks auf das, was dann dort liegt", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ergando-ui-views-"));
-  const rt = await makeRuntime(dir, { UI_DIR });
-  assert.ok((await rt.agentRegistry.saveAgent({ name: "pruefer", description: "Prüft Rechnungen", tools: ["notify.log"] })).ok);
-  const app = await buildServer(rt);
-  await app.listen({ port: 0, host: "127.0.0.1" });
-  const { port } = app.server.address() as AddressInfo;
-  const context = await browser.newContext({ viewport: { width: 1440, height: 560 }, locale: "de-DE", colorScheme: "light" });
-  try {
-    const page = await context.newPage();
-    await page.goto(`http://127.0.0.1:${port}/ui/`);
-    const field = page.locator("glk-input input");
-    await field.fill(TOKEN);
-    await field.press("Enter");
-    await page.locator('glk-tab-item[label="Agenten"]').click();
-    await page.getByRole("button", { name: "pruefer öffnen" }).first().click();
-    await page.locator("ah-view-agent .e-pane-actions").getByRole("button", { name: "Bearbeiten", exact: true }).click();
-    // The form: long enough to scroll in its pane, the switch "Thinking" far down in it
-    await page.getByRole("switch", { name: "Thinking" }).waitFor();
-    const body = page.locator("ah-agent-form .e-pane--main .glass-split__body");
-    const range = await body.evaluate((el) => {
-      const b = el as unknown as Scroller;
-      b.scrollTop = b.scrollHeight;
-      return b.scrollHeight - b.clientHeight;
-    });
-    assert.ok(range > 100, `der Körper des Formulars scrollt (${range} px)`);
-    await page.waitForTimeout(200);
-    const apart = await body.evaluate((el) =>
-      Array.from((el as unknown as Scroller).querySelectorAll("glk-toggle, glk-checkbox")).map((c) => {
-        const input = c.shadowRoot?.querySelector("input")?.getBoundingClientRect();
-        const box = c.shadowRoot?.querySelector(".glass-toggle__track, .glass-checkbox__box")?.getBoundingClientRect();
-        return { label: c.getAttribute("label"), dy: input && box ? Math.round(input.top - box.top) : null, dx: input && box ? Math.round(input.left - box.left) : null };
-      }),
-    );
-    assert.ok(apart.some((c) => c.label === "Thinking"), JSON.stringify(apart));
-    assert.deepEqual(
-      apart.filter((c) => c.dy !== 0 || c.dx !== 0),
-      [],
-      `nach ${range} px gescrollt steht ein Eingabefeld neben seinem Kasten`,
-    );
-  } finally {
-    await context.close();
-    await app.close();
-    await rt.close();
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
+test("Flächen bei 1440 × 560 px: ein Körper, der scrollt, nimmt das Eingabefeld eines Schalters mit, keines bleibt zurück und fängt die Klicks auf das, was dann dort liegt", () =>
+  withPage(
+    1440,
+    async (page) => {
+      await openAgent(page);
+      await page.locator("ah-view-agent .e-pane-actions").getByRole("button", { name: "Bearbeiten", exact: true }).click();
+      // The form: long enough to scroll in its pane, the switch "Thinking" far down in it
+      await page.getByRole("switch", { name: "Thinking" }).waitFor();
+      const body = page.locator("ah-agent-form .e-pane--main .glass-split__body");
+      const range = await body.evaluate((el) => {
+        const b = el as unknown as Scroller;
+        b.scrollTop = b.scrollHeight;
+        return b.scrollHeight - b.clientHeight;
+      });
+      assert.ok(range > 100, `der Körper des Formulars scrollt (${range} px)`);
+      await page.waitForTimeout(200);
+      const apart = await body.evaluate((el) =>
+        Array.from((el as unknown as Scroller).querySelectorAll("glk-toggle, glk-checkbox")).map((c) => {
+          const input = c.shadowRoot?.querySelector("input")?.getBoundingClientRect();
+          const box = c.shadowRoot?.querySelector(".glass-toggle__track, .glass-checkbox__box")?.getBoundingClientRect();
+          return { label: c.getAttribute("label"), dy: input && box ? Math.round(input.top - box.top) : null, dx: input && box ? Math.round(input.left - box.left) : null };
+        }),
+      );
+      assert.ok(apart.some((c) => c.label === "Thinking"), JSON.stringify(apart));
+      assert.deepEqual(
+        apart.filter((c) => c.dy !== 0 || c.dx !== 0),
+        [],
+        `nach ${range} px gescrollt steht ein Eingabefeld neben seinem Kasten`,
+      );
+    },
+    seedAgent,
+  ));

@@ -169,7 +169,10 @@ async function compressedZeros(make: () => Transform, mb: number): Promise<Buffe
   return Buffer.concat(out);
 }
 
-before(async () => {
+let started: Promise<void> | undefined;
+before(() => (started = start()));
+
+async function start(): Promise<void> {
   egressCa = await MemoryCa.create("Egress Test CA");
   upstreamCa = await MemoryCa.create("Upstream Test CA");
   const contexts = new Map<string, SecureContext>();
@@ -200,9 +203,11 @@ before(async () => {
   ports.recorder = await listen(recorder);
   deflated.raw = await compressedZeros(() => createDeflateRaw({ level: 9 }), 64);
   deflated.zlib = await compressedZeros(() => createDeflate({ level: 9 }), 64);
-});
+}
 
 after(async () => {
+  // With none of the tests chosen (--test-name-pattern) Node does not wait for before()
+  await started;
   https.closeAllConnections();
   plain.closeAllConnections();
   for (const r of recorded) r.socket.destroy();
