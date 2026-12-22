@@ -45,10 +45,13 @@ COPY src ./src
 COPY ui ./ui
 
 # UI bundle, then the core (npm run build also produces dist/ergando-cli.mjs,
-# the bundle that /cli/install.sh serves). After that, only what is needed at
-# runtime is kept: no tests and no test helpers (dist/testing, with the test
-# runner and the screenshots that use them), no packages for development.
+# the bundle that /cli/install.sh serves), then a Brotli and a gzip version
+# beside each text file of the UI, which the server hands out. After that, only
+# what is needed at runtime is kept: no tests and no test helpers (dist/testing,
+# with the test runner and the screenshots that use them), no packages for
+# development.
 RUN npm run ui:build && npm run build \
+    && node dist/scripts/compress-ui.js ui \
     && rm -rf dist/testing dist/scripts/run-tests.js dist/scripts/screenshots.js \
     && find dist \( -name '*.test.js' -o -name '*.uitest.js' \) -delete \
     && npm prune --omit=dev --no-fund --no-audit
@@ -108,7 +111,8 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/ui/index.html /app/ui/glasskit.min.css /app/ui/ergando.css /app/ui/boot.js /app/ui/sw.js ./ui/
+# With the packed versions beside them (.br, .gz)
+COPY --from=build /app/ui/index.html* /app/ui/glasskit.min.css* /app/ui/ergando.css* /app/ui/boot.js* /app/ui/sw.js ./ui/
 COPY --from=build /app/ui/dist ./ui/dist
 COPY --from=build /app/ui/assets ./ui/assets
 COPY package.json LICENSE.md THIRD-PARTY-NOTICES.md ./
@@ -148,7 +152,8 @@ RUN groupadd --system app && useradd --system --gid app --create-home --home-dir
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/ui/index.html /app/ui/glasskit.min.css /app/ui/ergando.css /app/ui/boot.js /app/ui/sw.js ./ui/
+# With the packed versions beside them (.br, .gz)
+COPY --from=build /app/ui/index.html* /app/ui/glasskit.min.css* /app/ui/ergando.css* /app/ui/boot.js* /app/ui/sw.js ./ui/
 COPY --from=build /app/ui/dist ./ui/dist
 COPY --from=build /app/ui/assets ./ui/assets
 COPY package.json LICENSE.md THIRD-PARTY-NOTICES.md ./

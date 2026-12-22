@@ -4,6 +4,12 @@ All notable changes to Ergando are documented in this file. The format follows [
 
 ## [Unreleased]
 
+## [1.0.2] – 2026-12-22
+
+### Changed
+
+- **A faster first visit:** the images deliver the web UI compressed, with Brotli or, where a browser does not offer it, with gzip. `app.js` travels as 344 KB instead of 2 MB, the whole interface as about 440 KB instead of 2.4 MB, without a compressing proxy in front. Answers of the API and of `/mcp`, the live streams and the pages behind one-time links stay uncompressed, because the packed size of an answer that holds a secret next to input from outside can give the secret away.
+
 ## [1.0.1] – 2026-12-18
 
 ### Fixed

@@ -1,6 +1,8 @@
 node_modules
 dist
 ui/dist
+ui/**/*.br
+ui/**/*.gz
 _site
 site
 data

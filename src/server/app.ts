@@ -373,11 +373,16 @@ export async function buildServer(target: Runtime | TenantHost): Promise<Fastify
   registerApprovalPage(app);
   registerAnswerPage(app);
   registerUploadRoute(app);
-  // Static UI (if present)
+  // Static UI (if present). The images hold a Brotli and a gzip version beside each text file
+  // (src/scripts/compress-ui.ts), and the browser gets the one it takes; a checkout has none and serves the
+  // files as they are. Only these fixed files are ever compressed, no answer of the API, of /mcp or of a
+  // one-time link: the packed size of an answer that holds a secret next to input from outside gives the
+  // secret away piece by piece.
   await app.register(fastifyStatic, {
     root: resolve(config.uiDir),
     prefix: "/ui/",
     decorateReply: false,
+    preCompressed: true,
   });
   app.get("/", async (_req, reply) => reply.redirect("/ui/"));
 

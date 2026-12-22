@@ -7,6 +7,9 @@ data/
 .DS_Store
 *.log
 ui/dist/
+# Packed UI files are made in the images only (src/scripts/compress-ui.ts)
+ui/**/*.br
+ui/**/*.gz
 _site/
 .playwright-cli/
 

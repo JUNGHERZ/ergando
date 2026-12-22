@@ -199,7 +199,7 @@ Ein Mandant teilt sich in Gruppen, eine Ebene unter ihm; [CONCEPTS.de.md](CONCEP
 
 ## Server (Fastify)
 
-`HTTP_PORT` (Default 8787): `/health` (frei, Docker-Healthcheck), `/ui/` (Web-UI, statisch), `/api/*` (Bearer `API_TOKEN`), `/trigger/webhook/:name` (`WEBHOOK_TOKEN`), `/trigger/mailverse/:name` (Mailverses Signatur mit dem Signier-Secret der Quelle). Der Daemon fährt bei SIGTERM sauber herunter (Loop stoppt, Server zu, Verbindungen + DB werden geschlossen).
+`HTTP_PORT` (Default 8787): `/health` (frei, Docker-Healthcheck), `/ui/` (Web-UI, statisch, in den Images komprimiert), `/api/*` (Bearer `API_TOKEN`), `/trigger/webhook/:name` (`WEBHOOK_TOKEN`), `/trigger/mailverse/:name` (Mailverses Signatur mit dem Signier-Secret der Quelle). Der Daemon fährt bei SIGTERM sauber herunter (Loop stoppt, Server zu, Verbindungen + DB werden geschlossen).
 
 `/mcp` ist der MCP-Server (Bearer: das Start-Token, ein Client-Token oder ein OAuth-Access-Token). Ein Client-Token und ein OAuth-Zugang haben Standardrechte, oder volle Rechte, wenn das Start-Token sie gibt ([MCP.de.md](MCP.de.md#rechte-standard-und-voll)). Mit `ERGANDO_PUBLIC_URL` ist Ergando auch ein OAuth-Autorisierungsserver für MCP-Clients wie claude.ai und Claude Code: `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server` und `/oauth/*` sind frei, der Rest steht in [MCP.de.md](MCP.de.md).
 

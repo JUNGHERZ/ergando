@@ -22,6 +22,7 @@ import { strToU8, unzipSync, zipSync } from "fflate";
 import { makeRuntime, TOKEN } from "../testing/server.js";
 import { seedRun } from "../testing/runs.js";
 import { buildServer } from "../server/app.js";
+import { compressUi } from "../scripts/compress-ui.js";
 import type { Runtime } from "../engine/runtime.js";
 import type { FakeMailAdapter } from "../tools/mail-fake.js";
 import { FakeSandboxes } from "../testing/sandbox.js";
@@ -1427,7 +1428,7 @@ test("Webhooks am Desktop, hell, Deutsch: Abo anlegen, Geheimnis einmal sehen, T
 /** What the checks below use of the browser's service worker and cache API (this file is built with Node's types) */
 interface SwBrowser {
   navigator: { serviceWorker: { controller: unknown; getRegistration(scope: string): Promise<{ update(): Promise<unknown> } | undefined> } };
-  caches: { keys(): Promise<string[]>; open(name: string): Promise<{ keys(): Promise<Array<{ url: string }>> }> };
+  caches: { keys(): Promise<string[]>; open(name: string): Promise<{ keys(): Promise<Array<{ url: string }>>; match(request: { url: string }): Promise<Response | undefined> }> };
 }
 
 test("Tresor und Gedächtnis am Desktop, hell, Deutsch: Wert setzen und nie wieder sehen, Passwort einer Quelle in den Tresor, Store füllen, Version mit Herkunft, Konflikt übernehmen, Bindung im Formular", () =>
@@ -1871,6 +1872,59 @@ test("Neue Version, Desktop dunkel, Deutsch: der Worker übernimmt still, eine g
           return urls.filter((u) => !u.startsWith("/ui/"));
         });
         assert.deepEqual(outside, []);
+      },
+      copy,
+    );
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+});
+
+test("Gepackte Oberfläche wie im Image, Desktop hell, Deutsch: der Browser lädt sie komprimiert, der Worker hält sie entpackt, und sie startet ohne Netz", async () => {
+  const copy = mkdtempSync(join(tmpdir(), "ergando-ui-packed-"));
+  cpSync(UI_DIR, copy, { recursive: true, filter: (src) => !src.startsWith(join(UI_DIR, "src")) });
+  compressUi(copy);
+  try {
+    await withUi(
+      { viewport: { width: 1440, height: 900 }, locale: "de-DE", colorScheme: "light" },
+      async (page, base) => {
+        // What came over the wire on the first load, before the worker took over
+        const encodings = new Map<string, string | undefined>();
+        page.on("response", (res) => {
+          const { pathname } = new URL(res.url());
+          if (pathname.startsWith("/ui/") && !res.fromServiceWorker()) encodings.set(pathname, res.headers()["content-encoding"]);
+        });
+        await signIn(page, base);
+        await heading(page, "Übersicht").waitFor();
+        for (const path of ["/ui/", "/ui/dist/app.js", "/ui/glasskit.min.css", "/ui/ergando.css"]) {
+          assert.match(String(encodings.get(path)), /^(br|gzip)$/, `${path}: ${JSON.stringify([...encodings])}`);
+        }
+
+        // The worker's state holds each file as it is, to the last character
+        await page.waitForFunction(() => Boolean((globalThis as unknown as SwBrowser).navigator.serviceWorker.controller), null, { timeout: 15_000 });
+        const kept = await page.evaluate(async () => {
+          const store = (globalThis as unknown as SwBrowser).caches;
+          const out: Record<string, number> = {};
+          for (const name of await store.keys()) {
+            const cache = await store.open(name);
+            for (const request of await cache.keys()) {
+              out[new URL(request.url).pathname] = (await (await cache.match(request))!.arrayBuffer()).byteLength;
+            }
+          }
+          return out;
+        });
+        for (const path of ["index.html", "dist/app.js", "glasskit.min.css", "ergando.css", "assets/icon-192.png"]) {
+          assert.equal(kept[`/ui/${path}`], readFileSync(join(copy, path)).length, path);
+        }
+        assert.ok(!Object.keys(kept).some((path) => /\.(br|gz)$/.test(path)), "nichts Gepacktes unter eigener Adresse");
+
+        // Without a network the page comes from that state and waits for the server
+        await page.context().setOffline(true);
+        await page.reload();
+        await page.getByRole("heading", { name: "Keine Verbindung zu Ergando" }).waitFor();
+        // Back online it goes on by itself
+        await page.context().setOffline(false);
+        await heading(page, "Übersicht").waitFor();
       },
       copy,
     );

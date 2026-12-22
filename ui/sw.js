@@ -65,7 +65,7 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
-        const shell = await (await caches.open(CACHE)).match(SHELL);
+        const shell = await (await caches.open(CACHE)).match(SHELL, { ignoreVary: true });
         if (shell) return shell;
         try {
           return await fetch(request);
