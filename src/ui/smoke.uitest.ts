@@ -242,7 +242,7 @@ test("Agenten: Tabelle mit Filtern, pausieren, alte Version neu speichern, Papie
     // Pause through the row's menu and the dialog
     await page.locator('tr[data-key="lieferscheine"] glk-menu glk-button[slot="trigger"]').click();
     await page.locator('tr[data-key="lieferscheine"] glk-menu-item[value="pause"]').click();
-    await page.locator("glk-modal glk-input input").fill("Formatwechsel beim Lieferanten");
+    await page.locator("glk-modal[open] glk-input input").fill("Formatwechsel beim Lieferanten");
     await page.getByRole("button", { name: "Pausieren", exact: true }).click();
     await page.getByText("„lieferscheine“ ist pausiert.").waitFor();
     await page.getByText("2 Agenten · 1 aktiv").waitFor();
@@ -7583,6 +7583,16 @@ test("Gruppen: Agenten zeigen ihre Gruppe und filtern nach ihr; Gruppen anlegen,
     const copied = await rt.agentRegistry.getAgent("angebote-kopie");
     assert.equal(copied?.spec.enabled, false);
     assert.equal(copied?.group, "default");
+
+    // The keyboard: the open dialog has it in its first field, and turned down it gives it back to the row's menu
+    type Doc = { document: { activeElement: { getAttribute(name: string): string | null } | null } };
+    const focused = (attribute: string, value: string) =>
+      page.waitForFunction(([a, v]) => (globalThis as unknown as Doc).document.activeElement?.getAttribute(a) === v, [attribute, value] as const);
+    await page.locator('tr[data-key="angebote"] glk-menu glk-button[slot="trigger"]').click();
+    await page.locator('tr[data-key="angebote"] glk-menu-item[value="copy"]').click();
+    await focused("label", "Name der Kopie");
+    await page.keyboard.press("Escape");
+    await focused("aria-label", "Aktionen für angebote");
 
     // The sources too: their group in the line below the name, and chips that narrow the list
     await page.locator('glk-tab-item[label="Bausteine"]').click();

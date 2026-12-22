@@ -805,13 +805,12 @@ export const AgentsView = define<AgentsHost>({
 });
 
 
-/** Pausing with a reason and deleting with its preview: from the list and from an agent's head */
+/** Copying, pausing with a reason and deleting with its preview: from the list and from an agent's head */
 function agentModals(host: AgentsHost) {
   const { pausing, pauseReason, deleting, deleteTriggers, deleteVersions, deleteRuns, busy, copying, copyName } = host;
-  // The copy's dialog is there only while it is open: its field would make a second one beside the pause's reason
-  return html`${copying !== ""
-      ? html`<glk-modal
-        open
+  // Each dialog stays in the page while it is closed: it gives the focus back to its opener as it goes
+  return html`<glk-modal
+        open="${copying !== ""}"
         title="${t("agents.copy_title", { name: copying })}"
         onglk-close=${(h: AgentsHost) => {
           h.copying = "";
@@ -842,8 +841,7 @@ function agentModals(host: AgentsHost) {
           <button class="glass-modal__action" type="button" onclick=${(h: AgentsHost) => { h.copying = ""; }}>${t("common.cancel")}</button>
           <button class="glass-modal__action glass-modal__action--primary" type="button" disabled="${busy || copyName.trim() === ""}" onclick=${(h: AgentsHost) => h.confirmCopy()}>${t("agents.copy_do")}</button>
         </div>
-      </glk-modal>`
-      : ""}
+      </glk-modal>
 
       <glk-modal
         open="${pausing !== ""}"
