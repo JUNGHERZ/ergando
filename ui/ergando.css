@@ -1,4 +1,4 @@
-/* Ergando · the frame of the web UI over GlassKit 1.45.
+/* Ergando · the frame of the web UI over GlassKit 1.46.
    Controls come from GlassKit; here are the accent recipe, the layout of the
    frame and the few classes of the views. Colours only through --gl-* tokens,
    so light, dark and opaque surfaces all hold. */
@@ -44,9 +44,9 @@ ah-app {
   --gl-tab-bar-label-size: 12px;
 }
 /*
- * The floating bar below 1100px: GlassKit's dock (1.44.2) centres it clear of the safe areas at the sides and lets it
- * sink into a bottom safe area (20px upright, 10px lying), never closer than 16px to the edge; the smaller step beside
- * each item lets the five places fit a phone of 360px
+ * The floating bar below 1100px: GlassKit's dock centres it clear of the safe areas at the sides and lets it sink into
+ * a bottom safe area, never closer than 16px to the edge (since 1.46 it stands 21px above an iPhone's edge, 20px lying,
+ * where the bars of iOS 26 do); the smaller step beside each item lets the five places fit a phone of 360px
  */
 .e-tabbar {
   --gl-tab-bar-item-padding-x: var(--gl-space-xs);

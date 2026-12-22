@@ -4,6 +4,17 @@ All notable changes to Ergando are documented in this file. The format follows [
 
 ## [Unreleased]
 
+## [1.0.4] – 2026-12-22
+
+### Changed
+
+- **The glass shows again:** with GlassKit 1.46 the page shines through what floats over it (menus, popovers, tooltips, toasts, the navigation bar, a run's sheet), blurred and in its own colours, where 1.45 had put a nearly opaque ground under it. The glass dims the page instead, in the light theme it lightens it, so the text on it reads over anything. On an iPhone the bar at the bottom stands a little lower, where the system's own bars do.
+
+### Fixed
+
+- **The dots in the month:** in the light theme the entries of a month, on the overview and at an agent's schedules, had lost the coloured dot in front of them.
+- **The keyboard after copying an agent:** the dialog “Copy…” starts in the field for the name, and when it closes the focus goes back to the agent's menu instead of getting lost.
+
 ## [1.0.3] – 2026-12-22
 
 ### Changed

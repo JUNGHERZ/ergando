@@ -2,7 +2,7 @@
 
 # Ergando web UI
 
-The web UI is the graphical user interface — built with [GlassKit-Elements](https://github.com/JUNGHERZ/GlassKit-Elements) 1.45 (glassmorphism web components) and **only Hybrids** (https://hybrids.js.org/) as the framework. The Fastify server itself serves it under `/ui/`, and it uses the [Fastify API](API.md).
+The web UI is the graphical user interface — built with [GlassKit-Elements](https://github.com/JUNGHERZ/GlassKit-Elements) 1.46 (glassmorphism web components) and **only Hybrids** (https://hybrids.js.org/) as the framework. The Fastify server itself serves it under `/ui/`, and it uses the [Fastify API](API.md).
 
 ## Build
 
@@ -75,7 +75,7 @@ The head of every place has "Assistant" beside the "?" (`glk-button size="sm aut
 ## Appearance and language
 
 - **Theme:** `glk-theme-toggle mode="auto"` — Auto follows the system; a press switches to the theme the system is not showing right now. The choice is stored under `glk-theme` in the browser; `ui/boot.js` sets it before the first paint (a script of its own, because the CSP allows no inline script).
-- **Surface:** glass as the default. Where the system asks for less transparency (macOS “Reduce transparency”, Windows “Transparency effects” off) and the browser passes that on (`prefers-reduced-transparency`: Chrome and Edge do, Safari and Firefox do not, as of December 2026), the surfaces are opaque without anyone choosing it. “Opaque surfaces” in the account menu decides for this device and holds against the system's wish: it sets `data-surface="solid"` or `"glass"` on `<html>`, stored as `ergando.surface`.
+- **Surface:** glass as the default. Where the system asks for less transparency (macOS “Reduce transparency”, Windows “Transparency effects” off) and the browser passes that on (`prefers-reduced-transparency`: Chrome and Edge do, Safari and Firefox do not, as of December 2026), the surfaces are opaque without anyone choosing it. “Opaque surfaces” in the account menu decides for this device and holds against the system's wish: it sets `data-surface="solid"` or `"glass"` on `<html>`, stored as `ergando.surface`. What floats over the page (menus, popovers, tooltips, toasts, the navigation bar, a run's sheet) is GlassKit's glass as it comes: the page shines through, dimmed or lightened so that the text on it reads, and Ergando puts no background of its own under it.
 - **Density:** from 1100 px `data-density="compact"`, below that the standard density for fingers.
 - **Accent:** GlassKit's orange with the AA recipe from GlassKit's SKILL.md: filled surfaces (`--gl-btn-primary-bg`, `--gl-color-primary-fill`) are darkened for white text, and in the light theme accent text uses `--gl-color-primary-on-surface` (`ui/ergando.css`).
 - **Language:** German and English. `ui/src/i18n/` with `en.ts` (the base, holds every key), `de.ts` (TypeScript enforces completeness) and `index.ts` (`t(key, params)`, placeholders `{name}`, plurals through `count` with `_one`/`_other`, falling back to English). The language is the stored choice (`ergando.locale`), else the browser's, else English; switching in the account menu or on the sign-in page fires `locale-changed`, the frame redraws and `<html lang>` follows. Every request sends the language as `Accept-Language`, so the API's error hints match as well.
