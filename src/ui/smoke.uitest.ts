@@ -385,7 +385,7 @@ test("Trockenlauf aus dem Menü, Desktop hell, Deutsch: was der Agent täte, dan
     // Switched on from the sheet, and the item shown goes to it for real (the switch is on by default)
     assert.equal(await page.locator("glk-sheet").getByRole("switch", { name: "Das gezeigte Item danach echt verarbeiten" }).isChecked(), true);
     await page.locator("glk-sheet").getByRole("button", { name: "Einschalten" }).click();
-    await page.getByText("„sortierer“ ist eingeschaltet.").waitFor();
+    // It says first that the agent is on, and this in its place once the item is with it, often at once
     await page.getByText("„sortierer“ hat ein Item zum Verarbeiten bekommen.").waitFor();
     assert.equal((await rt.agentRegistry.getAgent("sortierer"))?.spec.enabled, true);
     const runs = await rt.store.listRuns(10, { agent: "sortierer" });
@@ -5713,6 +5713,9 @@ test("Fragen und Eingaben am Desktop, hell, Deutsch: die Übersicht zählt Frage
     await heading(page, "Übersicht").waitFor();
     const card = page.locator(".e-overview-waiting");
     await card.getByText("3 warten", { exact: true }).waitFor();
+    // The rows may come a moment after their number
+    await card.locator("glk-list-item").nth(2).waitFor();
+    await card.locator('glk-list-item[subtitle="buchhaltung · fragt dich"]').nth(1).waitFor();
     assert.equal(await card.locator('glk-list-item[subtitle="buchhaltung · fragt dich"]').count(), 2);
     assert.equal(await card.locator('glk-list-item[subtitle="buchhaltung · wartet auf mail.forward"]').count(), 1);
 
@@ -6345,6 +6348,102 @@ test("Memory on a phone, dark, English: store settings, going back, redacting an
     await assertNoRawKeys(page);
   }));
 
+// ---------- A slow line: what a person opens while an action is still at work stays open ----------
+
+/** Holds back the answers to one kind of request, as a slow line would, until they are let go */
+async function heldBack(page: Page, method: string, url: RegExp): Promise<{ arrived(): Promise<void>; letGo(): Promise<void> }> {
+  let open = (): void => undefined;
+  const gate = new Promise<void>((resolve) => (open = resolve));
+  let waiting = 0;
+  let sent = 0;
+  await page.route(url, async (route) => {
+    if (route.request().method() !== method) return route.fallback();
+    waiting++;
+    const response = await route.fetch();
+    await gate;
+    await route.fulfill({ response });
+    sent++;
+  });
+  return {
+    async arrived() {
+      for (let i = 0; i < 200 && waiting === 0; i++) await page.waitForTimeout(25);
+      assert.ok(waiting > 0, `${method} ${url} never came`);
+    },
+    async letGo() {
+      open();
+      for (let i = 0; i < 200 && sent < waiting; i++) await page.waitForTimeout(25);
+      await page.unroute(url);
+      // What the late answer would still set off
+      await page.waitForTimeout(400);
+    },
+  };
+}
+
+test("An langsamer Leitung bleibt offen, was man während einer Aktion öffnet: im Gedächtnis eine andere Version und eine andere Datei, bei den Läufen ein anderer Lauf, und ein geschlossener bleibt zu", () =>
+  withUi({ viewport: { width: 1440, height: 900 }, locale: "de-DE", colorScheme: "light" }, async (page, base, rt) => {
+    await seedMemory101(rt, { store: "gemeinsam", agents: ["leser"], file: "regeln.md", old: "alt.md" }, ["Zahlungsziel 14 Tage", "Zahlungsziel 21 Tage", "Zahlungsziel 30 Tage"]);
+    await seedApprovalWait(rt, "0195-slow-a", "Erste Rechnung", 20);
+    await seedApprovalWait(rt, "0195-slow-b", "Zweite Rechnung", 10);
+    await seedApprovalWait(rt, "0195-slow-c", "Dritte Rechnung", 5);
+    await signIn(page, base);
+
+    // Back to version 1; while the store still loads, the person opens version 2
+    await page.locator('glk-tab-item[label="Bausteine"]').click();
+    await page.getByRole("button", { name: "Gedächtnis", exact: true }).click();
+    const view = page.locator("ah-blocks-memory");
+    await page.locator("glk-tree").getByText("gemeinsam", { exact: true }).click();
+    await page.locator("glk-tree").getByText("regeln.md", { exact: true }).click();
+    await view.locator("glk-code").getByText("Zahlungsziel 30 Tage").waitFor();
+    await view.locator("glk-list-item", { hasText: "v1 · " }).click();
+    await view.getByRole("button", { name: "Zurückspringen", exact: true }).click();
+    const files = await heldBack(page, "GET", /\/api\/memory\/files\/gemeinsam/);
+    await page.locator("glk-modal[open]").getByRole("button", { name: "Zurückspringen", exact: true }).click();
+    await page.getByText("regeln.md: Version 1 als Version 4 wiederhergestellt").waitFor();
+    await files.arrived();
+    await view.locator("glk-list-item", { hasText: "v2 · " }).click();
+    await view.locator("glk-code").getByText("Zahlungsziel 21 Tage").waitFor();
+    await files.letGo();
+    await view.locator("glk-code").getByText("Zahlungsziel 21 Tage").waitFor({ timeout: 2_000 });
+
+    // Deleting a file; meanwhile the person opens the other one
+    await view.locator("glk-list-item", { hasText: "v4 · " }).click();
+    await view.locator("glk-code").getByText("Zahlungsziel 14 Tage").waitFor();
+    await page.getByRole("button", { name: "Mehr zu regeln.md" }).click();
+    await page.locator('glk-menu-item[value="delete"]').click();
+    const gone = await heldBack(page, "DELETE", /\/api\/memory\/file\/gemeinsam/);
+    await page.locator("glk-modal[open]").getByRole("button", { name: "Löschen", exact: true }).click();
+    await gone.arrived();
+    await page.locator("glk-tree").getByText("alt.md", { exact: true }).click();
+    await view.locator("glk-code").getByText("Fassung 3").waitFor();
+    await gone.letGo();
+    await view.locator("glk-code").getByText("Fassung 3").waitFor({ timeout: 2_000 });
+
+    // Approving a run; meanwhile the person opens the next one
+    await page.locator('glk-tab-item[label="Läufe"]').click();
+    const row = (subject: string) => page.getByRole("button", { name: `Lauf von buchhaltung öffnen: ${subject}` });
+    const run = page.locator(".e-pane--run");
+    await row("Erste Rechnung").click();
+    await run.getByText("Erste Rechnung", { exact: true }).waitFor();
+    const approval = await heldBack(page, "POST", /\/api\/runs\/0195-slow-[a-c]\/approve/);
+    await run.getByRole("button", { name: "Freigeben" }).click();
+    await approval.arrived();
+    await row("Zweite Rechnung").click();
+    await run.getByText("Zweite Rechnung", { exact: true }).waitFor();
+    await approval.letGo();
+    await page.getByText("Freigegeben; der Lauf geht weiter.").waitFor();
+    await run.getByText("Zweite Rechnung", { exact: true }).waitFor({ timeout: 2_000 });
+
+    // A run closed while its approval is on the way stays closed
+    const second = await heldBack(page, "POST", /\/api\/runs\/0195-slow-[a-c]\/approve/);
+    await run.getByRole("button", { name: "Freigeben" }).click();
+    await second.arrived();
+    await run.getByRole("button", { name: "Lauf schließen" }).click();
+    await run.waitFor({ state: "detached" });
+    await second.letGo();
+    assert.equal(await run.count(), 0, "der geschlossene Lauf bleibt zu");
+    await assertNoRawKeys(page);
+  }));
+
 // ---------- The process as a graph: the overview's second tab ----------
 
 /**
@@ -6665,9 +6764,14 @@ test("Assistent am Desktop, hell, Deutsch: legt im Gespräch einen Agenten an un
     await sheet.locator('.e-as-card[data-op="agents.delete"][data-state="done"]').waitFor();
     await card.getByText("ausgeführt").waitFor();
     assert.equal((await restCall(page, base, "GET", "/api/agents/alt")).status, 404, "erst jetzt gelöscht");
-    // What came of it is in the conversation, for the model's next turn
-    const conv = await rt.assistant!.conversation({ rt, locale: "de", caller: { kind: "start" } }, await page.evaluate(() => localStorage.getItem("ergando.assistant") ?? ""));
-    assert.equal(conv.entries.filter((e) => e.kind === "proposal" && e.state === "done").length, 1);
+    // What came of it is in the conversation, for the model's next turn; the card shows it first, the report follows
+    const conversation = await page.evaluate(() => localStorage.getItem("ergando.assistant") ?? "");
+    const doneCards = async (): Promise<number> => {
+      const conv = await rt.assistant!.conversation({ rt, locale: "de", caller: { kind: "start" } }, conversation);
+      return conv.entries.filter((e) => e.kind === "proposal" && e.state === "done").length;
+    };
+    for (let i = 0; i < 200 && (await doneCards()) === 0; i++) await page.waitForTimeout(50);
+    assert.equal(await doneCards(), 1);
     await assertNoRawKeys(page);
 
     // The row's object opens its place: the sheet closes, the agent shows

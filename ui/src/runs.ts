@@ -1123,6 +1123,13 @@ function focusRunHeading(host: RunsHost): void {
   focusLater(host, () => runHeading(host));
 }
 
+/** Reads a run again after an action on it. What a person did meanwhile holds: another run opened stays, a closed one stays closed */
+async function readAgain(host: RunsHost, id: string): Promise<void> {
+  if (host.openId !== id) return;
+  await host.open(id);
+  if (host.openId === id) focusRunHeading(host);
+}
+
 /** The open run's name: the heading of its pane, or the title of its sheet */
 function runHeading(host: RunsHost): HTMLElement | null | undefined {
   return (
@@ -1430,8 +1437,7 @@ export const RunsView = define<RunsHost>({
       await (decision === "approve" ? api.approveRun(id, call) : api.denyRun(id, call));
       toast(decision === "approve" ? t("runs.approved") : t("runs.denied"), "success");
       void host.load("refresh");
-      await host.open(id);
-      if (host.openId === id) focusRunHeading(host);
+      await readAgain(host, id);
     } catch (err) {
       toast(message(err), "error");
       // Its buttons were disabled while it went out, and the focus fell to the page
@@ -1451,10 +1457,10 @@ export const RunsView = define<RunsHost>({
       const call = host.detail?.run.run_id === id ? host.detail.run.current?.call : undefined;
       await api.answerRun(id, { ...(choice ? { choice } : {}), ...(text ? { answer: text } : {}), ...(call ? { callId: call } : {}) });
       toast(t("question.answered"), "success");
-      host.answerText = "";
+      // A run opened meanwhile has a text of its own
+      if (host.openId === id) host.answerText = "";
       void host.load("refresh");
-      await host.open(id);
-      if (host.openId === id) focusRunHeading(host);
+      await readAgain(host, id);
     } catch (err) {
       toast(message(err), "error");
       if (host.openId === id) focusRunHeading(host);
@@ -1471,9 +1477,8 @@ export const RunsView = define<RunsHost>({
       const res = await api.cancelRun(id);
       toast(res.cancelled ? t("runs.cancelled_now") : t("runs.cancelling"), "success");
       void host.load("refresh");
-      await host.open(id);
-      // The run reopened without the button the keyboard came from
-      if (host.openId === id) focusRunHeading(host);
+      // The run comes back without the button the keyboard came from
+      await readAgain(host, id);
     } catch (err) {
       toast(message(err), "error");
       if (host.openId === id) focusRunControl(host, "glk-button.e-cancel");
@@ -1488,11 +1493,13 @@ export const RunsView = define<RunsHost>({
     try {
       const res = await api.retryRun(id);
       toast(t("runs.retried", { attempt: res.run.attempt ?? 2 }), "success");
-      // The new try opens; the list shows it with the next refresh
+      // The new try opens, unless a person went on to another run meanwhile; the list shows it with the next refresh
       void host.load("refresh");
-      await host.open(res.run.run_id);
-      // The keyboard goes on at the new try's name
-      if (host.openId === res.run.run_id) focusRunHeading(host);
+      if (host.openId === id) {
+        await host.open(res.run.run_id);
+        // The keyboard goes on at the new try's name
+        if (host.openId === res.run.run_id) focusRunHeading(host);
+      }
     } catch (err) {
       toast(message(err), "error");
       if (host.openId === id) focusRunControl(host, "glk-button.e-retry");
@@ -1557,7 +1564,7 @@ export const RunsView = define<RunsHost>({
     try {
       const res = await api.extendRun(id, by);
       toast(t("run.extended", { until: dateTime(res.until) }), "success");
-      await host.open(id);
+      if (host.openId === id) await host.open(id);
     } catch (err) {
       toast(message(err), "error");
     } finally {
@@ -1610,9 +1617,8 @@ export const RunsView = define<RunsHost>({
       await api.wakeRun(id);
       toast(t("runs.woken"), "success");
       void host.load("refresh");
-      await host.open(id);
       // Awake, the run has no "Wake now" any more
-      if (host.openId === id) focusRunHeading(host);
+      await readAgain(host, id);
     } catch (err) {
       toast(message(err), "error");
       if (host.openId === id) focusRunControl(host, "glk-button.e-wake");

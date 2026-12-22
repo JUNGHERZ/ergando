@@ -58,7 +58,9 @@ function nextLoad(host: object): number {
   loads.set(host, n);
   return n;
 }
-const newest = (host: object, n: number): boolean => loads.get(host) === n;
+const newest = (host: object, n: number): boolean => (loads.get(host) ?? 0) === n;
+/** What stands open now. An action shows its file again only while this still holds: what a person opened meanwhile stays */
+const openNow = (host: object): number => loads.get(host) ?? 0;
 
 /** A path the memory takes: relative, parts of letters, digits, _ . -, none starting with a dot */
 export function validMemoryPath(path: string): boolean {
@@ -1236,12 +1238,13 @@ export const BlocksMemory = define<MemHost>({
     if (!ed || host.saving) return;
     host.saving = true;
     const store = host.store;
+    const seen = openNow(host);
     try {
       const res = await api.memoryWrite(store, ed.path, ed.text, ed.fresh ? undefined : ed.version);
       host.edit = undefined;
       toast(res.changed ? t("mem.saved", { path: res.file.path, version: res.file.version }) : t("mem.unchanged"), "success");
       await host.loadStore(store);
-      await host.open(store, res.file.path);
+      if (newest(host, seen)) await host.open(store, res.file.path);
     } catch (err) {
       toast(message(err), "error");
       // Another version came in between: the sheet keeps the text and shows that version beside it; the file
@@ -1256,7 +1259,7 @@ export const BlocksMemory = define<MemHost>({
         }
         if (host.edit === ed) host.edit = { ...ed, current };
         await host.loadStore(store).catch(() => undefined);
-        if (current.text !== null) void host.open(store, ed.path);
+        if (current.text !== null && newest(host, seen)) void host.open(store, ed.path);
       }
     } finally {
       host.saving = false;
@@ -1266,13 +1269,14 @@ export const BlocksMemory = define<MemHost>({
     const c = host.conflict;
     if (!c || host.saving) return;
     host.saving = true;
+    const seen = openNow(host);
     try {
       await api.memoryResolve(c.row.store, c.row.id, take);
       toast(take ? t("mem.taken", { path: c.row.path }) : t("mem.discarded", { path: c.row.path }), "success");
-      host.conflict = undefined;
+      if (host.conflict === c) host.conflict = undefined;
       await host.loadStore(c.row.store);
       // A deletion taken over leaves no file to show: the store shows
-      if (take && !c.row.deleted) await host.open(c.row.store, c.row.path);
+      if (take && !c.row.deleted && newest(host, seen)) await host.open(c.row.store, c.row.path);
     } catch (err) {
       toast(message(err), "error");
     } finally {
@@ -1283,6 +1287,7 @@ export const BlocksMemory = define<MemHost>({
     const r = host.reverting;
     if (!r || host.saving) return;
     host.saving = true;
+    const seen = openNow(host);
     try {
       const res = await api.memoryRevert(r.store, r.path, r.version, r.expected);
       host.reverting = undefined;
@@ -1291,14 +1296,14 @@ export const BlocksMemory = define<MemHost>({
         "success",
       );
       await host.loadStore(r.store);
-      await host.open(r.store, res.file.path);
+      if (newest(host, seen)) await host.open(r.store, res.file.path);
     } catch (err) {
       host.reverting = undefined;
       toast(message(err), "error");
       // Another version came in between: the versions show it
       if (err instanceof ApiError && err.status === 409) {
         await host.loadStore(r.store).catch(() => undefined);
-        await host.open(r.store, r.path, r.version);
+        if (newest(host, seen)) await host.open(r.store, r.path, r.version);
       }
     } finally {
       host.saving = false;
@@ -1310,6 +1315,7 @@ export const BlocksMemory = define<MemHost>({
     const also = alsoLines(r.also);
     if (!alsoValid(also)) return;
     host.saving = true;
+    const seen = openNow(host);
     const reason = r.reason.trim();
     try {
       if (!r.token) {
@@ -1319,7 +1325,7 @@ export const BlocksMemory = define<MemHost>({
         if (res.done) {
           host.redacting = undefined;
           toast(t("mem.redacted_already", { version: r.version }), "success");
-          await host.open(r.store, r.path, r.version);
+          if (newest(host, seen)) await host.open(r.store, r.path, r.version);
           return;
         }
         host.redacting = { ...r, preview: res.preview, token: res.confirm_token };
@@ -1337,7 +1343,7 @@ export const BlocksMemory = define<MemHost>({
         "success",
       );
       await loadStores(host);
-      await host.open(r.store, r.path, r.version);
+      if (newest(host, seen)) await host.open(r.store, r.path, r.version);
     } catch (err) {
       toast(message(err), "error");
       // A token that no longer holds (the version changed meanwhile): look again
@@ -1370,10 +1376,13 @@ export const BlocksMemory = define<MemHost>({
     try {
       await api.memoryDelete(d.store, d.path, d.version);
       toast(t("mem.deleted_toast", { path: d.path }), "success");
-      nextLoad(host);
-      host.path = "";
-      host.shown = undefined;
-      host.history = [];
+      // Another file opened meanwhile stays in view
+      if (host.store === d.store && host.path === d.path) {
+        nextLoad(host);
+        host.path = "";
+        host.shown = undefined;
+        host.history = [];
+      }
       await host.loadStore(d.store);
     } catch (err) {
       toast(message(err), "error");
