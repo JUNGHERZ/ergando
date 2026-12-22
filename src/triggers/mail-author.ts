@@ -32,12 +32,22 @@ export interface MailHead {
 
 const ARC_FIELDS = ["arc-seal", "arc-message-signature", "arc-authentication-results"];
 
+/**
+ * How many bytes the header block has: up to the first empty line, whichever line breaks the mail uses, without the
+ * break before it. A mail that starts with an empty line has no header.
+ */
+export function headerSize(raw: Buffer): number {
+  if (raw[0] === 0x0a || (raw[0] === 0x0d && raw[1] === 0x0a)) return 0;
+  const ends = [raw.indexOf("\n\r\n"), raw.indexOf("\n\n")].filter((at) => at >= 0);
+  if (ends.length === 0) return raw.length;
+  const end = Math.min(...ends);
+  return raw[end - 1] === 0x0d ? end - 1 : end;
+}
+
 /** The header block's fields, unfolded: name in lower case, value as written */
 function headerFields(raw: Buffer): Array<{ name: string; value: string }> {
-  // The block ends at the first empty line; a mail that starts with one has no header fields
-  if (raw[0] === 0x0a || (raw[0] === 0x0d && raw[1] === 0x0a)) return [];
-  const ends = [raw.indexOf("\r\n\r\n"), raw.indexOf("\n\n")].filter((at) => at >= 0);
-  const end = ends.length > 0 ? Math.min(...ends) : raw.length;
+  const end = headerSize(raw);
+  if (end === 0) return [];
   const fields: Array<{ name: string; value: string }> = [];
   let current: { name: string; value: string } | null = null;
   for (const line of raw.toString("utf8", 0, end).split(/\r?\n/)) {

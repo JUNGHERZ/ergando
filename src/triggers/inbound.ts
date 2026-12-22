@@ -19,13 +19,14 @@
 // one wakes a routing pass.
 
 import { Resolver } from "node:dns/promises";
+import type { DNSResolver } from "mailauth";
 import type { Db } from "mongodb";
 import { itemId } from "../core/ids.js";
 import type { InboxStore } from "../core/inbox.js";
 import type { MailMessage } from "../core/types.js";
 import { said, SaidError, type Text } from "../i18n/said.js";
 import { contentId, parseRawMail } from "../tools/mail-raw.js";
-import { readMailHead } from "./mail-author.js";
+import { headerSize, readMailHead } from "./mail-author.js";
 import { authMeta, checkSender, mailverseVerdict, type DnsSource, type SenderAuth } from "./sender-auth.js";
 import { MAILVERSE_SECRET_RE, verifyMailverseSignature } from "./mailverse.js";
 import { SmtpReceiver, type SmtpReceiverDeps, type SmtpReceiverOptions, type SmtpReceiverState } from "./smtp-receiver.js";
@@ -110,6 +111,11 @@ export class Gate {
 
 /** Mails read and stored at once: reading one costs several times its size in memory */
 export const MAX_CONCURRENT_INGESTS = 2;
+/**
+ * The header a mail may have: the parser's own limit, so no mail is refused that it would read. Known before the
+ * sender check, which reads the header in one go while nothing else in the process runs.
+ */
+export const MAX_HEADER_BYTES = 1024 * 1024;
 
 /**
  * Stores one mail for its sources: checked (unless Mailverse checked it), read,
@@ -119,6 +125,7 @@ export const MAX_CONCURRENT_INGESTS = 2;
  */
 export async function ingestRawMail(deps: InboundDeps, delivery: RawMailDelivery, gate?: Gate): Promise<RawMailReceipt> {
   const { envelope } = delivery;
+  if (headerSize(delivery.raw) > MAX_HEADER_BYTES) throw new UnreadableMail(`header of more than ${MAX_HEADER_BYTES} bytes`);
   const head = readMailHead(delivery.raw);
   let auth: SenderAuth;
   let author: string;
@@ -281,8 +288,8 @@ export function systemResolver(opts: { timeoutMs?: number; servers?: string[] } 
       const resolver = new Resolver({ timeout: opts.timeoutMs ?? 5_000, tries: 2 });
       if (opts.servers) resolver.setServers(opts.servers);
       return {
-        // mailauth reads what node:dns answers for each record type (TXT as string[][], MX as objects)
-        resolve: (name, rrtype) => resolver.resolve(name, rrtype) as unknown as Promise<string[][] | string[]>,
+        // What node:dns answers for each record type is what mailauth reads (TXT as string[][], MX as objects)
+        resolve: (name, rrtype) => resolver.resolve(name, rrtype) as ReturnType<DNSResolver>,
         cancel: () => resolver.cancel(),
       };
     },

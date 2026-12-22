@@ -30,7 +30,8 @@ import { parseRawMail } from "../tools/mail-raw.js";
 // Whole modules where the test reads an export that may be missing: the file loads without it, too
 import * as mailverseRoute from "../server/routes-mailverse.js";
 import { authFromMailverse, checkSenderAuth } from "./sender-auth.js";
-import { MailInbound, systemResolver } from "./inbound.js";
+import { MailInbound, MAX_HEADER_BYTES, systemResolver } from "./inbound.js";
+import { headerSize, readMailHead } from "./mail-author.js";
 import { signMailverseBody } from "./mailverse.js";
 import type { SmtpReceiverOptions } from "./smtp-receiver.js";
 
@@ -822,6 +823,42 @@ test("A mail that cannot be read is refused for good — 554 5.6.0 on SMTP, 406 
       rt.inbox.ingest = ingest;
     }
   }, MV_ENV);
+});
+
+test("A header over the parser's limit is refused before the sender check, without a DNS lookup; the header ends at the first empty line, whichever line breaks the mail uses", async () => {
+  const withHeader = (bytes: number): string => {
+    const rest = mail({ from: "a@lieferant.example", subject: "Lang" });
+    return `X-Long: ${"x".repeat(bytes - Buffer.byteLength(rest.slice(0, rest.indexOf("\r\n\r\n"))) - "X-Long: \r\n".length)}\r\n${rest}`;
+  };
+  // The limit is the parser's own: just under it the parser reads the mail (it counts a short line as a longer one), over it it does not
+  const under = withHeader(MAX_HEADER_BYTES - 4_096);
+  const over = withHeader(MAX_HEADER_BYTES + 1);
+  assert.equal(headerSize(Buffer.from(over)), MAX_HEADER_BYTES + 1);
+  assert.equal((await parseRawMail(Buffer.from(under), { folder: "INBOX" })).subject, "Lang");
+  await assert.rejects(parseRawMail(Buffer.from(over), { folder: "INBOX" }), "mailparser refuses it");
+  await withServer(async (rt) => {
+    await smtpSource(rt);
+    const log: string[] = [];
+    const asked: string[] = [];
+    const port = portOf(await receiver(rt, { maxBytes: 2 * MAX_HEADER_BYTES }, { log, resolver: dns(RECORDS, asked) }));
+    const refused = await deliver(port, { from: "a@lieferant.example", to: [ADDRESS] }, over);
+    assert.equal(refused.code, 554, refused.response);
+    assert.match(refused.response, /5\.6\.0/);
+    assert.ok(log.some((l) => l.includes("nicht lesen")), log.join("\n"));
+    assert.deepEqual(asked, [], "the sender was not checked");
+    assert.equal((await rt.inbox.latest(["rechnungen"], 10)).length, 0);
+    const taken = await deliver(port, { from: "a@lieferant.example", to: [ADDRESS] }, under);
+    assert.equal(taken.code, 250, taken.response);
+    assert.ok(asked.length > 0);
+    assert.equal((await rt.inbox.latest(["rechnungen"], 10)).length, 1);
+  });
+
+  for (const [breaks, empty] of [["\r\n", "\r\n"], ["\n", "\n"], ["\n", "\r\n"], ["\r\n", "\n"]] as const) {
+    const head = `Subject: x${breaks}From: a@lieferant.example`;
+    const raw = Buffer.from(`${head}${breaks}${empty}From: b@bank.example${breaks}${breaks}`);
+    assert.equal(headerSize(raw), head.length, JSON.stringify([breaks, empty]));
+    assert.equal(readMailHead(raw).author?.address, "a@lieferant.example", JSON.stringify([breaks, empty]));
+  }
 });
 
 // ---------- Probing with RCPT ----------

@@ -210,6 +210,20 @@ test("Absenderprüfung: ohne DNS-Antwort keine Bestätigung; ein hängendes DNS 
   assert.deepEqual(authFromMailverse(null), { result: "none", spf: "none", dkim: "none", dmarc: "none", arc: "none", by: "mailverse" });
 });
 
+test("Absenderprüfung: eine überlange Received-Zeile hält den Prozess nicht auf", async () => {
+  // The line is read in one go, and nothing else runs meanwhile, not even the check's own deadline: with a reader whose
+  // time grew with the square of the length, one such mail of 1 MB held the whole process up for more than half a minute
+  const filler = { words: "x ".repeat(512 * 1024), comments: "(c) ".repeat(256 * 1024) };
+  for (const [what, text] of Object.entries(filler)) {
+    const long = mail({ from: "jemand@unbekannt.example", subject: "Hallo", head: [`Received: from a.example (a.example [192.0.2.10]) by mx.example with ESMTP ${text}`] });
+    const started = performance.now();
+    const check = await checkSenderAuth(Buffer.from(long), { remoteIp: "192.0.2.10", helo: "a.example", mailFrom: "jemand@unbekannt.example" }, { resolver: dns({}) });
+    const took = performance.now() - started;
+    assert.equal(check.dmarc, "none", what);
+    assert.ok(took < 10_000, `${what}: ${Math.round(took)} ms`);
+  }
+});
+
 // ---------- The receiver ----------
 
 test("SMTP: eine Mail landet einmal als Item; dieselbe noch einmal bekommt 250 und wird verworfen, gezählt als Duplikat", () =>

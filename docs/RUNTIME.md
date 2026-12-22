@@ -148,7 +148,7 @@ Two kinds of sources take mail that is sent to Ergando instead of fetching it: `
 | 452 | from the eleventh recipient of a mail on |
 | 552 | over the size limit (`ERGANDO_INBOUND_MAX_SIZE`, announced with SIZE) |
 | 451 | when looking up the address or storing fails (the database); `4.3.1` when the mails being received at once would go over the receiver's memory budget; `4.4.3` when the sender check could not finish (DNS failed or took too long): nothing is stored, the sending server tries again |
-| 554 `5.6.0` | the mail cannot be read (the parser refuses it, such as a mail with 1000 MIME parts or more): it never will be, so it is refused for good, with a log line |
+| 554 `5.6.0` | the mail cannot be read (the parser refuses it, such as a mail with 1000 MIME parts or more, or with more than 1 MB of header; the latter is known before the sender check, which then does not run): it never will be, so it is refused for good, with a log line |
 | 250 | stored, or a duplicate (dropped; anything else would make the sending server try again for days) |
 
 No AUTH (an MX, not a submission server); STARTTLS when a key and a certificate for the MX name are configured. 50 connections at once, 60 s idle. **Memory:** a mail is collected in one buffer whose size is reserved at DATA against the receiver's budget, four times the size limit and at least 64 MiB (100 MB with the default limit of 25 MB): what SIZE announced, else 64 KB that double as the mail grows. A mail that would go over the budget is read and dropped and answered 451 4.3.1; the reservation is given back once the mail is stored. Two mails are read and stored at once at most.
