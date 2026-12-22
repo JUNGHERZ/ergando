@@ -4,6 +4,22 @@ All notable changes to Ergando are documented in this file. The format follows [
 
 ## [Unreleased]
 
+## [1.0.5] – 2026-12-22
+
+### Security
+
+- **One mail could hold Ergando up:** a `Received` line of a few hundred kilobytes kept the sender check of Ergando's own SMTP receiver busy, for seconds at 400 KB and for more than half a minute at 1 MB, and nothing else in the process ran meanwhile, not even the deadline of that check. Whoever knew an address the receiver serves could send such a mail. mailauth 8.2.2 reads the line in a fraction of a second, and a mail with more than 1 MB of header, which was refused before too, is now refused before its sender is checked. Only installations with a receiver of their own are affected (`ERGANDO_INBOUND_SMTP_PORT`); mail over IMAP and Mailverse never took this way.
+- **A broken answer could end the core:** with a Node older than 22.24.0, a server that closed the connection at the wrong moment of a large answer, such as a model provider's, could end the whole process. The images now insist on 22.24.0 or newer. Those published here have carried it since 1.0.0; one built from source with an older build cache may not.
+
+### Changed
+
+- **Updated packages:** mailauth, fast-xml-parser, semver and undici, among others, in versions without known vulnerabilities. Apart from the one in mailauth above, none of those could be reached in Ergando.
+
+### Fixed
+
+- **What you open stays open:** after an action on a run or on a file in the memory (approving, answering, cancelling, waking, going back to a version, deleting) the web UI returned to that run or file as soon as the answer came, even if you had opened another one or closed it meanwhile. On a slow line that threw you back.
+- **Mixed line breaks in a mail:** where the empty line after the header ended differently than the lines above it, lines of the mail's text counted as header, and a quoted “From:” among them left the mail without a sender for triggers to match.
+
 ## [1.0.4] – 2026-12-22
 
 ### Changed

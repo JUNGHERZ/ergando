@@ -22,12 +22,19 @@
 # =============================================================================
 
 # --- Base: Ubuntu with Node 22 -----------------------------------------------
+# NODE_MIN is the oldest Node 22 an image may carry. Before 22.24.0 a server
+# that closed the connection at the wrong moment of a large answer ended the
+# process that had asked it with fetch() (GHSA-h5rf-4xrf-76mc). Raising it also
+# renews this layer where a build cache still holds an older Node, and the
+# build fails rather than taking one.
 FROM ubuntu:24.04 AS base
 ENV DEBIAN_FRONTEND=noninteractive
+ARG NODE_MIN=22.24.0
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
     && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
+    && if dpkg --compare-versions "$(node -p process.versions.node)" lt "$NODE_MIN"; then echo "Node $(node --version) is older than $NODE_MIN" >&2; exit 1; fi \
     && rm -rf /var/lib/apt/lists/*
 
 
