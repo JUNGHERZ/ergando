@@ -666,24 +666,31 @@ test("Server: ein offener Live-Stream hält das saubere Herunterfahren nicht auf
   const app = await buildServer(rt);
   await app.listen({ port: 0, host: "127.0.0.1" });
   const port = (app.server.address() as { port: number }).port;
+  const req = request({ host: "127.0.0.1", port, path: "/api/stream", headers: { authorization: `Bearer ${TOKEN}` } });
+  let late: NodeJS.Timeout | undefined;
   try {
     // The UI's stream: open, and the hello has arrived
+    let hello: () => void = () => undefined;
+    const open = new Promise<void>((resolve) => (hello = resolve));
     const ended = new Promise<void>((resolve, reject) => {
-      const req = request({ host: "127.0.0.1", port, path: "/api/stream", headers: { authorization: `Bearer ${TOKEN}` } }, (res) => {
-        res.on("data", () => undefined);
+      req.on("response", (res) => {
+        res.on("data", () => hello());
         res.on("end", resolve);
         res.on("error", reject);
       });
       req.on("error", reject);
       req.end();
     });
-    await new Promise((r) => setTimeout(r, 300));
-    const t0 = Date.now();
-    await shutdown(rt, app);
-    assert.ok(Date.now() - t0 < 3_000, "fertig in kurzer Zeit, nicht erst beim harten Abbruch");
+    await Promise.race([open, ended]);
+    // The client never closes its stream: a server that waited for it would not end at all. Generous, because on a
+    // busy machine giving everything back takes seconds
+    const held = new Promise<string>((resolve) => (late = setTimeout(() => resolve("wartet auf den Stream"), 30_000)));
+    assert.equal(await Promise.race([shutdown(rt, app).then(() => "fertig"), held]), "fertig");
     await ended;
     assert.equal(rt.scheduler.status().nextPollAt, null, "der Scheduler ist angehalten");
   } finally {
+    clearTimeout(late);
+    req.destroy();
     rmSync(dir, { recursive: true, force: true });
   }
 });

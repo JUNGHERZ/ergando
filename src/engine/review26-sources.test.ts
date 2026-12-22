@@ -34,11 +34,20 @@ const watchers = (server: FakeImapServer): FakeImapClient[] => server.clients.fi
 /** A process that can die: its beats stop, its leases stay in the database until they run out */
 class Mortal extends Cluster {
   dead = false;
+  private beatAt = Date.now();
+  private longest = 0;
   constructor(db: Db, owner: string, opts: ClusterOptions) {
     super(db, owner, opts);
   }
-  override beat(): Promise<void> {
-    return this.dead ? Promise.resolve() : super.beat();
+  override async beat(): Promise<void> {
+    if (this.dead) return;
+    await super.beat();
+    this.longest = this.longestPause();
+    this.beatAt = Date.now();
+  }
+  /** Between two beats that got through while it lived: a lease that is not much longer may have run out meanwhile */
+  longestPause(): number {
+    return this.dead ? this.longest : Math.max(this.longest, Date.now() - this.beatAt);
   }
 }
 
@@ -144,13 +153,13 @@ test("endet der Core, der ein Postfach hält, sauber, wartet der andere mit sein
     }
   }));
 
-test("stirbt der Core, der ein Postfach hält, übernimmt der andere, sobald die Lease abgelaufen ist, von selbst", () =>
-  withServer(async (rt) => {
+/** a holds the mailbox and dies, b takes it over once the lease has run out; false if a beat came too late to tell */
+async function takeover(leaseMs: number): Promise<boolean> {
+  let told = true;
+  await withServer(async (rt) => {
     const server = await mailbox(rt);
-    // Leases of 4 s instead of 60 s, renewed every 200 ms while the holder lives: long enough that a pause of the
-    // process under the load of the whole suite does not let a lease run out
-    const a = await core(rt, "a", server, 4_000);
-    const b = await core(rt, "b", server, 4_000);
+    const a = await core(rt, "a", server, leaseMs);
+    const b = await core(rt, "b", server, leaseMs);
     try {
       a.scheduler.start();
       assert.ok(await until(() => a.ends.length === 1), "a's first pass");
@@ -158,7 +167,7 @@ test("stirbt der Core, der ein Postfach hält, übernimmt der andere, sobald die
       assert.ok(await until(() => b.ends.length === 1), "b's first pass");
       assert.ok(await until(() => a.triggers.watching!("postfach")?.mode === "idle"), "a waits for news");
       // Longer than a lease: a's beats keep it, b does not take it
-      await sleep(4_500);
+      await sleep(leaseMs + 500);
       assert.deepEqual(
         (await b.cluster.leasesOf("source:")).map((l) => [l.key, l.owner]),
         [["source:postfach", "a"]],
@@ -169,7 +178,10 @@ test("stirbt der Core, der ein Postfach hält, übernimmt der andere, sobald die
       // a dies without giving anything back; a mail comes meanwhile
       await a.die();
       server.deliver("INBOX", "m-1@example.de", "Rechnung 1");
-      assert.ok(await until(() => b.triggers.watching!("postfach")?.mode === "idle"), `b waits for news once a's lease ran out (${JSON.stringify(b.triggers.watching!("postfach"))})`);
+      assert.ok(
+        await until(() => b.triggers.watching!("postfach")?.mode === "idle", leaseMs + 30_000),
+        `b waits for news once a's lease ran out (${JSON.stringify(b.triggers.watching!("postfach"))})`,
+      );
       assert.deepEqual(
         (await b.cluster.leasesOf("source:")).map((l) => [l.key, l.owner]),
         [["source:postfach", "b"]],
@@ -177,9 +189,21 @@ test("stirbt der Core, der ein Postfach hält, übernimmt der andere, sobald die
       assert.ok(await until(async () => (await inboxCount(rt)) === 1), "the mail that came meanwhile is collected");
       server.deliver("INBOX", "m-2@example.de", "Rechnung 2");
       assert.ok(await until(async () => (await inboxCount(rt)) === 2), "b's news pass collects it");
+    } catch (err) {
+      if (Math.max(a.cluster.longestPause(), b.cluster.longestPause()) < leaseMs / 2) throw err;
+      told = false;
     } finally {
       await a.die();
       await a.cluster.stop();
       await b.stop();
     }
-  }));
+  });
+  return told;
+}
+
+test("stirbt der Core, der ein Postfach hält, übernimmt der andere, sobald die Lease abgelaufen ist, von selbst", async () => {
+  // Leases of 4 s instead of 60 s, renewed every 200 ms while the holder lives. A busy machine can hold a beat back for
+  // that long, and a lease runs out although its holder lives: then once more, with leases no such pause outlasts
+  if (await takeover(4_000)) return;
+  assert.ok(await takeover(40_000), "the beats came too late again: the machine is too busy to tell");
+});

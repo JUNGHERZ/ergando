@@ -19,6 +19,8 @@ import { processGraph, triggerText, type Graph } from "./graph-ops.js";
 
 type Json = Record<string, unknown>;
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 async function get(app: FastifyInstance, url: string, lang = "de") {
   const res = await app.inject({ method: "GET", url, headers: { authorization: `Bearer ${TOKEN}`, "accept-language": lang } });
   return { status: res.statusCode, body: res.json() as Json };
@@ -302,13 +304,33 @@ test("system.graph liest begrenzt: viele Läufe, jede Abfrage über einen Index,
       await run(rt, { id: `v-${String(i).padStart(2, "0")}`, agent: "rechnung", trigger: "eingang-rechnung", source: "eingang", hours: 1 + i / 100, status: i < 12 ? "running" : "succeeded", tools: ["mail.forward"] });
     }
     const db = dbOf(rt);
-    await db.command({ profile: 2 });
     const limits = { runs: 25, groups: 10, live: 5 };
-    let g: Graph;
-    try {
-      g = await processGraph(rt, "de", { hours: 24 }, limits);
-    } finally {
-      await db.command({ profile: 0 });
+    /** One graph under the profiler, and what the profiler wrote down of its reads of the runs */
+    const measure = async () => {
+      await db.collection("system.profile").drop();
+      await db.command({ profile: 2 });
+      let graph: Graph;
+      try {
+        graph = await processGraph(rt, "de", { hours: 24 }, limits);
+      } finally {
+        await db.command({ profile: 0 });
+      }
+      // The change stream the server keeps open on the runs for the live streams reads the oplog, not the runs: its
+      // getMore, which the profile files under the runs with COLLSCAN when one falls into the window, is not a read of
+      // system.graph
+      const entries = await db
+        .collection<{ ns: string; planSummary?: string; docsExamined?: number; command?: Json; originatingCommand?: Json }>("system.profile")
+        .find({ ns: `${db.databaseName}.runs` })
+        .toArray();
+      return { graph, reads: entries.filter((r) => !JSON.stringify([r.command ?? {}, r.originatingCommand ?? {}]).includes("$changeStream")) };
+    };
+    // On a busy machine MongoDB's profiler leaves entries out without a word, up to all of them: measured again until
+    // every read is there, so that none passes unchecked
+    const READS = 5;
+    let { graph: g, reads } = await measure();
+    for (let again = 1; reads.length < READS && again <= 40; again++) {
+      await sleep(25);
+      ({ graph: g, reads } = await measure());
     }
     // The newest 25 runs of the window counted, and it says so; five of the open ones listed, all of them counted
     assert.equal(g.capped, true);
@@ -317,16 +339,8 @@ test("system.graph liest begrenzt: viele Läufe, jede Abfrage über einen Index,
     assert.equal(g.live_total, 12 + 3);
     assert.equal(node(g.agents, "agent:rechnung").now.running, 12);
 
-    // Every read of the runs went over an index, and none read more documents than its bound. The change stream the
-    // server keeps open on the runs for the live streams reads the oplog, not the runs: its getMore, which the profile
-    // files under the runs with COLLSCAN when one falls into the window, is not a read of system.graph
-    const reads = (
-      await db
-        .collection<{ ns: string; planSummary?: string; docsExamined?: number; command?: Json; originatingCommand?: Json }>("system.profile")
-        .find({ ns: `${db.databaseName}.runs` })
-        .toArray()
-    ).filter((r) => !JSON.stringify([r.command ?? {}, r.originatingCommand ?? {}]).includes("$changeStream"));
-    assert.ok(reads.length >= 3, `${reads.length} Abfragen`);
+    // Every read of the runs went over an index, and none read more documents than its bound
+    assert.equal(reads.length, READS, `${reads.length} Abfragen`);
     for (const r of reads) {
       assert.ok(r.planSummary && !r.planSummary.includes("COLLSCAN"), `ohne Index: ${JSON.stringify(r.command)} ${r.planSummary}`);
       assert.ok((r.docsExamined ?? 0) <= limits.runs, `${r.docsExamined} Dokumente gelesen: ${JSON.stringify(r.command)}`);
